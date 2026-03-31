@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iqtisodiyot Nazariyasi 2 – Test</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4ff; min-height: 100vh; color: #1a1a2e; }
+
+  /* HEADER */
+  .header { background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white; padding: 20px 24px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .header h1 { font-size: 1.3rem; font-weight: 700; margin-bottom: 4px; }
+  .header p { font-size: 0.85rem; opacity: 0.85; }
+
+  /* SETUP SCREEN */
+  #setup { max-width: 520px; margin: 40px auto; background: white; border-radius: 16px; padding: 32px; box-shadow: 0 8px 32px rgba(0,0,0,0.1); }
+  #setup h2 { font-size: 1.2rem; margin-bottom: 20px; color: #1e3a8a; }
+  .setup-row { margin-bottom: 16px; }
+  .setup-row label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 6px; color: #374151; }
+  .setup-row select, .setup-row input[type=number] { width: 100%; padding: 10px 12px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 0.95rem; outline: none; transition: border 0.2s; }
+  .setup-row select:focus, .setup-row input:focus { border-color: #3b82f6; }
+  .btn-start { width: 100%; padding: 14px; background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: transform 0.1s, box-shadow 0.2s; box-shadow: 0 4px 12px rgba(59,130,246,0.4); }
+  .btn-start:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(59,130,246,0.5); }
+  .info-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px 14px; font-size: 0.85rem; color: #1d4ed8; margin-bottom: 20px; }
+
+  /* QUIZ SCREEN */
+  #quiz { display: none; max-width: 680px; margin: 24px auto; padding: 0 12px 40px; }
+
+  /* Progress */
+  .progress-bar-wrap { background: #e5e7eb; border-radius: 999px; height: 8px; margin-bottom: 6px; }
+  .progress-bar-fill { background: linear-gradient(90deg, #1e3a8a, #3b82f6); height: 8px; border-radius: 999px; transition: width 0.4s; }
+  .progress-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: #6b7280; margin-bottom: 18px; }
+
+  /* Question card */
+  .q-card { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); margin-bottom: 18px; }
+  .q-num { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: #3b82f6; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .q-text { font-size: 1rem; line-height: 1.6; color: #111827; font-weight: 500; }
+
+  /* Options */
+  .options { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+  .opt { padding: 13px 16px; border: 2px solid #e5e7eb; border-radius: 10px; cursor: pointer; font-size: 0.93rem; line-height: 1.5; transition: all 0.18s; display: flex; align-items: flex-start; gap: 10px; }
+  .opt:hover:not(.disabled) { border-color: #93c5fd; background: #eff6ff; }
+  .opt .opt-label { font-weight: 700; min-width: 22px; color: #6b7280; }
+  .opt.selected { border-color: #3b82f6; background: #eff6ff; }
+  .opt.correct { border-color: #22c55e; background: #f0fdf4; }
+  .opt.correct .opt-label { color: #16a34a; }
+  .opt.wrong { border-color: #ef4444; background: #fff1f2; }
+  .opt.wrong .opt-label { color: #dc2626; }
+  .opt.show-correct { border-color: #22c55e; background: #f0fdf4; }
+  .opt.disabled { cursor: default; }
+
+  /* Feedback */
+  .feedback { padding: 10px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; margin-top: 10px; display: none; }
+  .feedback.correct { background: #dcfce7; color: #15803d; display: block; }
+  .feedback.wrong { background: #fee2e2; color: #b91c1c; display: block; }
+
+  /* Nav buttons */
+  .nav-row { display: flex; gap: 10px; }
+  .btn { flex: 1; padding: 12px; border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+  .btn-next { background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white; box-shadow: 0 3px 10px rgba(59,130,246,0.35); }
+  .btn-next:hover { transform: translateY(-1px); }
+  .btn-skip { background: #f3f4f6; color: #374151; }
+  .btn-skip:hover { background: #e5e7eb; }
+  .btn-finish { background: linear-gradient(135deg, #166534, #22c55e); color: white; box-shadow: 0 3px 10px rgba(34,197,94,0.35); }
+  .btn-finish:hover { transform: translateY(-1px); }
+
+  /* Scoreboard */
+  #result { display: none; max-width: 520px; margin: 40px auto; padding: 0 12px 60px; }
+  .result-card { background: white; border-radius: 20px; padding: 36px 28px; box-shadow: 0 8px 32px rgba(0,0,0,0.12); text-align: center; }
+  .score-circle { width: 120px; height: 120px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 2rem; font-weight: 800; }
+  .score-circle.great { background: linear-gradient(135deg, #dcfce7, #bbf7d0); color: #15803d; border: 4px solid #22c55e; }
+  .score-circle.ok { background: linear-gradient(135deg, #fef9c3, #fde68a); color: #92400e; border: 4px solid #f59e0b; }
+  .score-circle.bad { background: linear-gradient(135deg, #fee2e2, #fecaca); color: #b91c1c; border: 4px solid #ef4444; }
+  .score-circle .score-pct { font-size: 1rem; font-weight: 600; }
+  .result-card h2 { font-size: 1.3rem; color: #1e3a8a; margin-bottom: 8px; }
+  .result-card p { color: #6b7280; font-size: 0.9rem; margin-bottom: 20px; }
+  .stat-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 22px; flex-wrap: wrap; }
+  .stat { background: #f8fafc; border-radius: 12px; padding: 12px 18px; min-width: 90px; }
+  .stat .val { font-size: 1.5rem; font-weight: 800; }
+  .stat .lbl { font-size: 0.75rem; color: #6b7280; margin-top: 2px; }
+  .stat.green .val { color: #16a34a; }
+  .stat.red .val { color: #dc2626; }
+  .stat.gray .val { color: #6b7280; }
+  .btn-restart { width: 100%; padding: 14px; background: linear-gradient(135deg, #1e3a8a, #3b82f6); color: white; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 6px; box-shadow: 0 4px 12px rgba(59,130,246,0.35); }
+  .btn-restart:hover { transform: translateY(-1px); }
+  .mistake-list { text-align: left; margin-top: 20px; }
+  .mistake-list h3 { font-size: 0.95rem; color: #374151; margin-bottom: 10px; border-top: 1px solid #e5e7eb; padding-top: 14px; }
+  .mistake-item { font-size: 0.82rem; color: #4b5563; margin-bottom: 6px; padding: 8px 10px; background: #fff1f2; border-radius: 6px; border-left: 3px solid #ef4444; }
+  .mistake-item span { color: #15803d; font-weight: 600; }
+
+  @media(max-width:500px) { .q-card { padding: 18px; } .q-text { font-size: 0.93rem; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🎓 Iqtisodiyot Nazariyasi 2 — Test</h1>
+  <p>Toshkent Davlat Iqtisodiyot Universiteti | 300 ta savol</p>
+</div>
+
+<!-- SETUP -->
+<div id="setup">
+  <h2>⚙️ Test sozlamalari</h2>
+  <div class="info-box">📌 To'g'ri javob har safar tasodifiy variantda (A, B, C yoki D) joylashadi</div>
+  <div class="setup-row">
+    <label>Nechta savol o'ynaysiz?</label>
+    <select id="countSelect">
+      <option value="10">10 ta savol (tezkor)</option>
+      <option value="20">20 ta savol</option>
+      <option value="30" selected>30 ta savol (tavsiya)</option>
+      <option value="50">50 ta savol</option>
+      <option value="100">100 ta savol</option>
+      <option value="300">300 ta savol (to'liq)</option>
+    </select>
+  </div>
+  <div class="setup-row">
+    <label>Savol tartibi</label>
+    <select id="orderSelect">
+      <option value="random">Tasodifiy tartibda</option>
+      <option value="sequential">Ketma-ket (1-dan boshlab)</option>
+    </select>
+  </div>
+  <button class="btn-start" onclick="startQuiz()">▶ Testni boshlash</button>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz">
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressFill"></div></div>
+  <div class="progress-meta">
+    <span id="progressText"></span>
+    <span id="scoreText"></span>
+  </div>
+  <div class="q-card">
+    <div class="q-num" id="qNum"></div>
+    <div class="q-text" id="qText"></div>
+    <div class="options" id="optionsContainer"></div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+  <div class="nav-row">
+    <button class="btn btn-skip" id="btnSkip" onclick="skipQuestion()">⏭ O'tkazib yuborish</button>
+    <button class="btn btn-next" id="btnNext" onclick="nextQuestion()" style="display:none">Keyingisi →</button>
+    <button class="btn btn-finish" id="btnFinish" onclick="showResult()" style="display:none">✅ Tugatish</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="result">
+  <div class="result-card">
+    <div class="score-circle" id="scoreCircle">
+      <div id="scoreNum"></div>
+      <div class="score-pct" id="scorePct"></div>
+    </div>
+    <h2 id="resultTitle"></h2>
+    <p id="resultMsg"></p>
+    <div class="stat-row">
+      <div class="stat green"><div class="val" id="statCorrect"></div><div class="lbl">✅ To'g'ri</div></div>
+      <div class="stat red"><div class="val" id="statWrong"></div><div class="lbl">❌ Noto'g'ri</div></div>
+      <div class="stat gray"><div class="val" id="statSkipped"></div><div class="lbl">⏭ O'tkazilgan</div></div>
+    </div>
+    <button class="btn-restart" onclick="restartQuiz()">🔄 Qaytadan boshlash</button>
+    <div class="mistake-list" id="mistakeList"></div>
+  </div>
+</div>
+
+<script>
+const ALL_QUESTIONS = [
+  {q:"YaIM (YaMM)ni qo'shilgan qiymat (ishlab chiqarish) asosida hisoblashdan nima maqsad ko'zlanadi?",opts:["barcha tarmoq va sohalarning YaIMdagi ulushini aniqlash","faqat davlat sektorining daromadini aniqlash","faqat tashqi savdo saldosini topish","aholi jon boshiga daromadni hisoblash"]},
+  {q:"Milliy iqtisodiyot tarmoq tuzilishining rivojlanishiga ta'sir ko'rsatuvchi asosiy omilni belgilang.",opts:["ijtimoiy mehnat taqsimotining chuqurlashuvi","faqat narxlarning oshishi","faqat davlat byudjeti taqchilligi","pul massasining kamayishi"]},
+  {q:"Quyidagi tengliklardan qaysi biri to'g'ri?",opts:["SMM − egri soliqlar = milliy daromad","YaMM − eksport = milliy daromad","YaIM + amortizatsiya = milliy daromad","milliy daromad − egri soliqlar = SMM"]},
+  {q:"Quyidagi tengliklardan qaysi biri to'g'ri?",opts:["YaMM − amortizatsiya = SMM","SMM − amortizatsiya = YaMM","YaIM + amortizatsiya = SMM","milliy daromad + amortizatsiya = egri soliqlar"]},
+  {q:"YaIMni xarajatlar bo'yicha hisoblashda sarflarning qanday turlari hisobga olinmaydi?",opts:["unumsiz sof moliyaviy bitimlar va eski tovarlarga xarajatlar","iste'mol, investitsiya, davlat xaridlari va sof eksport","yangi ishlab chiqarilgan tovar va xizmatlar xarajatlari","pirovard tovar va xizmatlarga xarajatlar"]},
+  {q:"Nominal YaIM (YaMM) qanday narxlarda hisoblanadi?",opts:["joriy yil bozor narxlarida","faqat bazis yil narxlarida","faqat eksport narxlarida","qat'iy davlat narxlarida"]},
+  {q:"Real YaIM (YaMM) nima?",opts:["doimiy narxlarda, pulning o'zgarmas kursida hisoblangan YaIM(YaMM)","faqat joriy yil narxlarida hisoblangan YaIM(YaMM)","faqat xizmatlar qiymatidan iborat YaIM(YaMM)","soliqlardan keyingi YaIM(YaMM)"]},
+  {q:"O'zbekiston fuqarosi vaqtinchalik Rossiyada ishlaganda, uning olgan daromadi quyidagilarning qaysi biriga kiradi?",opts:["O'zbekistonning YaMMiga kiradi, lekin YaIMiga kirmaydi","faqat Rossiyaning YaMMiga kiradi","O'zbekistonning YaIMiga kiradi, lekin YaMMiga kirmaydi","hech qaysi ko'rsatkichga kirmaydi"]},
+  {q:"Quyida sanab o'tilganlarning qaysi biri milliy daromad tarkibida hisobga olinmaydi?",opts:["egri soliqlar","ish haqi","renta","foiz"]},
+  {q:"YaMMni daromadlar bo'yicha hisoblashda quyidagilardan qaysi biri hisobga olinmaydi?",opts:["transfer to'lovlari","ish haqi","renta","foyda"]},
+  {q:"YaMMni sarf-xarajatlar bo'yicha aniqlashda quyidagilardan qaysi biri hisobga olinmaydi?",opts:["eski tovarlarni sotib olish xarajatlari","uy xo'jaliklari iste'mol xarajatlari","investitsion xarajatlar","davlat xaridlari"]},
+  {q:"Yalpi investitsion sarflar quyidagi ko'rsatkichning qaysi birini aniqlashda hisobga olinadi?",opts:["YaIMni xarajatlar usuli bilan aniqlashda","faqat milliy daromadni aniqlashda","faqat shaxsiy daromadni aniqlashda","faqat narx indeksini hisoblashda"]},
+  {q:"YaMM deflyatorini toping.",opts:["nominal YaMM / real YaMM × 100","real YaMM / nominal YaMM × 100","nominal YaMM − real YaMM × 100","real YaMM − nominal YaMM × 100"]},
+  {q:"Milliy iqtisodiyotning tarmoq tuzilishi shakllanishi va rivojlanishiga ta'sir ko'rsatuvchi asosiy omil nima?",opts:["ijtimoiy mehnat taqsimotining rivojlanishi","faqat pul massasining o'sishi","faqat importning kamayishi","faqat aholi sonining qisqarishi"]},
+  {q:"Milliy ishlab chiqarishning umumiy natijasi qaysi ko'rsatkichda to'laroq ifodalanadi?",opts:["yalpi milliy mahsulot","sof foyda","shaxsiy daromad","davlat byudjeti daromadi"]},
+  {q:"Milliy daromad qanday aniqlanadi?",opts:["SMMdan egri soliqlarni ayirish yo'li bilan aniqlanadi","YaMMga egri soliqlarni qo'shish yo'li bilan aniqlanadi","YaIMdan amortizatsiyani qo'shish yo'li bilan aniqlanadi","eksportdan importni ayirish yo'li bilan aniqlanadi"]},
+  {q:"Iqtisodiyotning mulkiy tavsifiga ko'ra alohidalashgan xususiy, kooperativ, davlat va aralash sektorlardan iborat tuzilmasi qanday nomlanadi?",opts:["iqtisodiyotning sektor tuzilmasi","iqtisodiyotning demografik tuzilmasi","pul-kredit tizimi","tashqi savdo balansi"]},
+  {q:"Milliy iqtisodiyotning o'lchamlaridan qaysi biri mamlakatning ixtisoslashuv yo'nalishini belgilab beradi?",opts:["tarmoq tuzilishi","faqat aholi soni","faqat pul agregatlari","faqat narxlar indeksi"]},
+  {q:"Makroiqtisodiy ko'rsatkichlardan qaysi biri mamlakatning xalqaro mehnat taqsimotida tutgan o'rnini ko'rsatib beradi?",opts:["eksport va import tarkibi, ya'ni tashqi savdo ko'rsatkichlari","faqat davlat xarajatlari hajmi","faqat ish haqi fondi","faqat amortizatsiya summasi"]},
+  {q:"Makroiqtisodiy beqarorlikni tavsiflovchi ko'rsatkichlarni belgilang.",opts:["ishsizlik, inflyatsiya va byudjet taqchilligi","eksport, import va amortizatsiya","ish haqi, renta va foiz","investitsiya, foyda va dividend"]},
+  {q:"Makroiqtisodiyotning qaysi muammosini hal qilish mamlakat aholisi turmush farovonligi darajasi ortishiga olib keladi?",opts:["iqtisodiy o'sish muammosini hal qilish","faqat narxlar darajasini o'zgartirish","faqat pul massasini qisqartirish","faqat import hajmini kamaytirish"]},
+  {q:"Qaysi makroiqtisodiy model davlat byudjeti daromadlari va soliq stavkasi o'rtasidagi bog'liqlikni ko'rsatadi?",opts:["Laffer egri chizig'i","Fillips egri chizig'i","Engel egri chizig'i","Beverij egri chizig'i"]},
+  {q:"Ishlab chiqarishning natural va qiymat ko'rsatkichlari o'rtasidagi nisbatlar nuqtai nazaridan milliy hisoblar tizimining dastlabki uslubiy asoslari kim tomonidan ilgari surilgan?",opts:["Fransua Kene","Adam Smit","Jon Meynard Keyns","Milton Fridman"]},
+  {q:"Quyidagilarning qaysi biri YaIM real hajmini aniqlashda hisobga olinadi?",opts:["narxlar o'zgarishi ta'siridan xoli bo'lgan, doimiy narxlarda hisoblangan ishlab chiqarish hajmi","faqat joriy narxlarda sotilgan mahsulot qiymati","faqat eksport mahsulotlari hajmi","faqat davlat xarajatlari miqdori"]},
+  {q:"Unumli va shaxsiy iste'mol uchun sotib olingan tovar va xizmatlarning bozor qiymati nima deb nomlanadi?",opts:["yalpi ichki mahsulotning pirovard iste'mol qismi","faqat sof foyda","faqat milliy daromad","faqat amortizatsiya summasi"]},
+  {q:"Quyidagilardan qaysi biri unumsiz sof moliyaviy bitimlar tarkibiga kirmaydi?",opts:["yangi ishlab chiqarilgan tovar va xizmatlarni sotib olish","aksiyalarni qayta sotib olish","obligatsiyalar bilan bitimlar","transfer to'lovlari"]},
+  {q:"Quyidagilardan qaysi biri unumsiz sof moliyaviy bitimlarga tegishli emas?",opts:["investitsion yoki iste'mol maqsadida yangi mahsulot va xizmatlar xaridi","qimmatli qog'ozlar oldi-sotdisi","nafaqa to'lovlari","stipendiya va subsidiyalar"]},
+  {q:"Yalpi ichki mahsulotni hisoblashning qaysi usulida yalpi talab tarkibiy qismlari qo'shib chiqiladi?",opts:["xarajatlar usulida","daromadlar usulida","ishlab chiqarish usulida","indekslash usulida"]},
+  {q:"Quyidagilardan qaysi biri yalpi talab va narx darajasi o'rtasidagi teskari bog'liqlikni izohlab berolmaydi?",opts:["ishlab chiqarish xarajatlarining o'zgarishi","foiz stavkasi samarasi","boylik samarasi","import xaridlari samarasi"]},
+  {q:"Iste'molchilik sarflari miqdoriga ta'sir ko'rsatmaydigan omilni aniqlang:",opts:["foiz stavkasining to'g'ridan to'g'ri o'zgarishi","shaxsiy daromad hajmi","soliqlar darajasi","narxlar darajasi"]},
+  {q:"Investitsion sarflar o'zgarishiga ta'sir ko'rsatmaydigan omilni belgilang.",opts:["joriy shaxsiy iste'mol odatlari","kutilayotgan foyda normasi","foiz stavkasi","bozor konyunkturasi"]},
+  {q:"Davlat sarflari o'zgarishiga ta'sir ko'rsatmaydigan omilni aniqlang.",opts:["xususiy firmalarning kutilayotgan foyda normasi","davlat siyosati","byudjet imkoniyatlari","ijtimoiy dasturlar hajmi"]},
+  {q:"Yalpi taklif egri chizig'ining qaysi kesmasi milliy ishlab chiqarishning real hajmi o'zgarishi narx darajasining o'zgarishi bilan mutanosib borishini ko'rsatadi?",opts:["oraliq kesmasi","klassik kesma","gorizontal kesma","vertikal bo'lmagan qisqa kesma emas"]},
+  {q:"Yalpi talab ortganda narx tez ko'tarilib, talab kamayganda u pasaymasligi mumkinligi nima bilan izohlanadi?",opts:["xrapovik samarasi bilan","multiplikator samarasi bilan","akselerator ta'siri bilan","Ouken qonuni bilan"]},
+  {q:"Agar davlat xarajatlari ko'paysa, u holda:",opts:["yalpi talab ortadi","yalpi talab kamayadi","narxlar albatta tushadi","investitsiyalar nolga tenglashadi"]},
+  {q:"Agar shaxsiy daromad solig'i oshirilsa, u holda:",opts:["aholi ixtiyoridagi daromadi kamayadi va yalpi talab qisqaradi","aholi ixtiyoridagi daromadi ortadi","investitsiyalar avtomatik ko'payadi","eksport hajmi o'zgarmaydi"]},
+  {q:"Yalpi taklif egri chizig'ining qaysi kesmasida narxning oshib borishi ishlab chiqarish real hajmining ko'payishiga olib kelmaydi?",opts:["klassik kesmada","oraliq kesmada","keynscha gorizontal kesmada","boshlang'ich kesmada"]},
+  {q:"Yalpi taklif egri chizig'ining qaysi kesmasida ishlab chiqarish hajmi o'zgarmaydi?",opts:["klassik, ya'ni vertikal kesmada","oraliq kesmada","gorizontal kesmada","pasayuvchi kesmada"]},
+  {q:"Quyidagilardan qaysi biri yalpi talabning integrallashgan shakli (ko'rsatkichi) hisoblanadi?",opts:["jamiyatning barcha yakuniy tovar va xizmatlarga bo'lgan umumiy sarf talabi","faqat eksportga bo'lgan talab","faqat investitsiyaga bo'lgan talab","faqat davlat xaridlariga bo'lgan talab"]},
+  {q:"Yalpi talab dinamikasiga ta'sir ko'rsatuvchi quyidagilardan qaysi biri Keyns samarasi deb ham ataladi?",opts:["foiz stavkasi samarasi","daromad samarasi","ishlab chiqarish samarasi","mehnat unumdorligi samarasi"]},
+  {q:"Aholi iste'moli va pul jamg'armalari o'rtasidagi nisbatga qanday omil ta'sir ko'rsatmaydi?",opts:["tashqi savdo qoldig'i","shaxsiy daromad hajmi","soliqlar darajasi","foiz stavkasi"]},
+  {q:"Shaxsiy daromad 150000 so'm bo'lib uning 130000 so'mni iste'molga ketsa, jamg'armaga o'rtacha moyillik necha foizni tashkil qiladi?",opts:["13,3 %","77,3 %","15,0 %","20,0 %"]},
+  {q:"220000 so'm shaxsiy daromaddan 50000 so'm jamg'arma sifatida ishlatilsa, iste'molga o'rtacha moyillik necha foizni tashkil qiladi?",opts:["77,3 %","22,7 %","70,0 %","80,0 %"]},
+  {q:"Quyidagilardan qaysi biri investitsiyalarning ichki manbai hisoblanadi?",opts:["foyda, amortizatsiya ajratmalari","tashqi kreditlar va grantlar","obligatsiya zayomlari","xorijiy investitsiyalar"]},
+  {q:"Investitsiyalar darajasini belgilaydigan asosiy omil nima?",opts:["sof foyda normasi va foizning real stavkasi","faqat ish haqi darajasi","faqat davlat xarajatlari","faqat eksport hajmi"]},
+  {q:"Investitsion sarflar o'zgaruvchanligiga ta'sir qilmaydigan omilni toping?",opts:["transfert sarflar","kutilayotgan foyda normasi","foiz stavkasi","bozor konyunkturasi"]},
+  {q:"Foizning muvozanatli stavkasi (pulga talab va pul taklifi kesishgan nuqta) nimaga ta'sir ko'rsatadi?",opts:["investitsiyalar darajasiga","faqat aholi soniga","faqat boj stavkalariga","faqat eksport kvotalariga"]},
+  {q:"Investitsion qarorlar qabul qilishga quyidagilardan qaysi biri asos hisoblanadi?",opts:["foizning real stavkasi","faqat narx indeksi","faqat davlat subsidiyasi","faqat aholi daromadi"]},
+  {q:"Unumli iste'mol qanday amalga oshadi?",opts:["iqtisodiy resurslarga sarf-xarajatlar qilish yo'li bilan","faqat shaxsiy ehtiyojlarni qondirish orqali","faqat xizmatlar iste'moli orqali","faqat import tovarlar xaridi orqali"]},
+  {q:"Uy xo'jaliklari ixtiyoridagi daromadga bog'liq bo'lmagan sarflar qanday nomlanadi?",opts:["avtonom iste'mol","induksion iste'mol","sof iste'mol","ishlab chiqarish iste'moli"]},
+  {q:"Milliy daromad (foyda)ning bir qismini ishlab chiqarishni kengaytirish maqsadida sarflanish jarayoni nima deb nomlanadi?",opts:["iqtisodiy jamg'arish","transfer to'lovlari","amortizatsiya","iste'mol fondi"]},
+  {q:"Iqtisodiy jamg'arish darajasiga ta'sir ko'rsatmaydigan omilni aniqlang.",opts:["iste'molchilar soni va yosh tarkibi","daromad hajmi","iste'mol ulushi","foiz stavkasi"]},
+  {q:"Asosiy kapitalning alohida turlariga qo'yilgan investitsiyalar uning qanday tuzilishida aks etadi?",opts:["texnologik tuzilishida","hududiy tuzilishida","tarmoqaro tuzilishida","demografik tuzilishida"]},
+  {q:"Aksiyalarni sotishdan olingan mablag'lar nima deb nomlanadi?",opts:["jalb qilingan mablag'lar","sof foyda","amortizatsiya fondi","ichki zahira"]},
+  {q:"Investitsion faollikni belgilab beruvchi qaysi omil ishlab chiqarishning samaradorlik darajasiga bog'liq?",opts:["sof foyda normasi","ishchilar soni","eksport bojxona boji","valyuta kursi"]},
+  {q:"Investitsiyalarni amalga oshirishga qaratilagan amaliy harakatlar nima deb nomlanadi?",opts:["investitsion faoliyat","investitsion muvozanat","investitsion sikl","investitsion indeks"]},
+  {q:"Investitsion sarflar o'zgaruvchanligini belgilab beruvchi qaysi omil bozor konyunkturasi holatiga bog'liq?",opts:["investitsiyalardan kutilayotgan sof foyda normasi","aholi soni","soliq imtiyozlari","ish haqi fondi"]},
+  {q:"Joriy yildagi investitsiyalar o'sishining o'tgan (bazis) yildagi milliy daromad o'sishiga nisbati qanday ko'rsatkich?",opts:["akselerator","multiplikator","deflyator","stabilizator"]},
+  {q:"Investitsiyalardagi o'zgarishning multiplikatorga ko'paytmasi nimani anglatadi?",opts:["milliy daromadning o'zgarishini","faqat narxlar pasayishini","faqat importning ortishini","faqat byudjet profitsitini"]},
+  {q:"Qaysi omil multiplikator samarasiga ta'sir ko'rsatmaydi?",opts:["investitsiyaning tarmoq xususiyati","iste'molga chegaralangan moyillik","jamg'armaga chegaralangan moyillik","daromadning iste'molga ketadigan qismi"]},
+  {q:"To'liq bandlik sharoitida yalpi sarflarning SMM hajmidan kam bo'lgan miqdori nima deb nomlanadi?",opts:["retsession farq","inflyatsion farq","sof investitsiya","tarmoqlararo mutanosiblik"]},
+  {q:"Yalpi sarflarning SMM hajmidan ortiqcha bo'lgan miqdori nima deb nomlanadi?",opts:["inflyatsion farq","retsession farq","akselerator","multiplikator"]},
+  {q:"Agar mehnatning kapital bilan qurollanishi mehnat unumdorligiga nisbatan tezroq o'ssa, u holda:",opts:["kapital qaytimi pasayadi","kapital qaytimi oshadi","ishlab chiqarish to'xtaydi","foyda normasi nolga teng bo'ladi"]},
+  {q:"Iqtisodiy o'sishning sifat darajasini qanday ko'rsatkichlar orqali ifodalab bo'lmaydi?",opts:["miqdoriy ko'rsatkichlar orqali","samaradorlik ko'rsatkichlari orqali","unumdorlik ko'rsatkichlari orqali","aholi farovonligi ko'rsatkichlari orqali"]},
+  {q:"Iqtisodiy o'sishning intensiv omillariga nimalar kiradi?",opts:["mehnat unumdorligining ortishi, fan-texnika taraqqiyoti, malaka oshishi","ishchilar sonining ortishi va yer maydonining kengayishi","faqat aholi sonining ortishi","faqat ishlab chiqarish maydonining ko'payishi"]},
+  {q:"Agar YaIM bazis yilda 600 trillion so'm joriy yilda 700 trilion so'mni tashkil qilgan bo'lsa, uning o'sish sur'ati necha foizni tashkil qiladi?",opts:["16,7 %","14,5 %","20,0 %","12,0 %"]},
+  {q:"Agar jamiyat xarajatlarini minimallashtirishga va cheklangan ishlab chiqarish resurslaridan foydalanishni optimallashtirishga intilsa, bundan ko'zlangan iqtisodiy maqsad nima bo'ladi?",opts:["iqtisodiy samaradorlik","ijtimoiy tenglik","narx barqarorligi","fiskal mustaqillik"]},
+  {q:"Iqtisodiy o'sishning intensiv omilini aniqlang.",opts:["mehnat unumdorligining ortishi","ishchilar sonining ortishi","yer maydonining kengayishi","xomashyo sarfining ko'payishi"]},
+  {q:"Iqtisodiy o'sishning ekstensiv omilini aniqlang.",opts:["ishchilar sonining ortishi","texnologiyaning yangilanishi","malakaning oshishi","mehnat unumdorligining ortishi"]},
+  {q:"Milliy boylikning o'sishi qaysi omilga bog'liq bo'lmaydi?",opts:["tabiiy boyliklarning o'ziga bevosita bog'liq emas","ishlab chiqarish natijalariga","jamg'arish hajmiga","mehnat unumdorligiga"]},
+  {q:"Qaysi iqtisodchi olim 'iqtisodiy o'sish' tushunchasiga munosabat bildirmagan?",opts:["Alfred Marshall","Roy Xarrod","Evsey Domar","Robert Solou"]},
+  {q:"Iqtisodiy o'sish siklli shaklda ro'y bersa, uning qaysi turi vujudga keladi?",opts:["siklli iqtisodiy o'sish","ekstensiv iqtisodiy o'sish","intensiv iqtisodiy o'sish","mutlaq iqtisodiy o'sish"]},
+  {q:"Quyidagilardan qaysi biri iqtisodiy o'sishning taklif omillari tarkibiga kirmaydi?",opts:["yalpi talab","mehnat resurslari","kapital resurslari","texnologiya darajasi"]},
+  {q:"Milliy hisoblar tizimi (MHT) bo'yicha quyidagilardan qaysi biri milliy boylik tarkibiga kirmaydi?",opts:["aylanma kapital","asosiy kapital","tabii boyliklar","tayyor mahsulot zaxiralari"]},
+  {q:"MHT bo'yicha milliy boylikning asosiy va aylanma kapital, tayyor mahsulot, mol-mulkdan iborat qismi qaysi aktivlarga kiradi?",opts:["moddiy aktivlarga","nomoddiy aktivlarga","moliyaviy aktivlarga","tashqi aktivlarga"]},
+  {q:"Ishlab chiqarish real hajmining ko'payishiga olib keladigan resurs sarfli omilni aniqlang.",opts:["fan-texnika taraqqiyoti asosidagi modernizatsiya","faqat narxlarning oshishi","soliqlarning ko'payishi","importning qisqarishi"]},
+  {q:"Har xil omillarning iqtisodiy o'sishga ta'sirini miqdoriy aniqlashga harakat qilgan iqtisodchi olimni aniqlang.",opts:["E. Denison","A. Laffer","J. Keynes","T. Mann"]},
+  {q:"Iqtisodiy o'sishning qaysi modelida investitsiyalarning o'sish sur'ati iqtisodiyotda talab va taklif ko'payishining asosiy omili bo'lib xizmat qilishi ko'rsatiladi?",opts:["E. Domar modeli","A. Smith modeli","Laffer modeli","Fisher modeli"]},
+  {q:"Iqtisodiy o'sishning qaysi modeliga 'tabiiy o'sish' tushunchasi kiritiladi?",opts:["R. Xarrod modeli","E. Domar modeli","J. Keynes modeli","A. Marshall modeli"]},
+  {q:"Moddiy buyumlashgan boylikni aniqlang.",opts:["asosiy va aylanma kapital, tayyor mahsulot, mol-mulk","faqat pul mablag'lari","faqat aksiyalar va obligatsiyalar","faqat tabiiy resurslar"]},
+  {q:"Agar iqtisodiyotda ishlab chiqarilgan va realizatsiya qilingan SMM muvozanatlashgan bo'lsa, u holda qaysi tenglik to'g'ri bo'ladi?",opts:["jamg'arma = investitsiya","eksport = import","ish haqi = renta","talab = taklif emas"]},
+  {q:"Quyidagilarning qaysi biri iqtisodiyotga ko'pincha 'inyeksiya' deb ataladi?",opts:["investitsiya","jamg'arma","soliqlar","import"]},
+  {q:"Quyidagilardan qaysi biri tarmoqlar ichidagi nisbat (mutanosiblik)larga kirmaydi?",opts:["tarmoqlararo mutanosiblik","korxona ichidagi mutanosiblik","bo'linmalar o'rtasidagi mutanosiblik","ichki ishlab chiqarish nisbatlari"]},
+  {q:"Quyidagilardan qaysi biri makroiqtisodiyot darajasidagi muvozanatlikni to'liq xarakterlaydi?",opts:["umumiy makroiqtisodiy muvozanatlik","faqat narx muvozanati","faqat mehnat bozori muvozanati","faqat tovar bozori muvozanati"]},
+  {q:"Quyidagi nisbatlarning qaysi biri inflyatsion farqni ifodalaydi?",opts:["yalpi sarflarning SMM hajmidan ortiqcha bo'lgan miqdori","yalpi sarflarning SMM hajmidan kam bo'lgan miqdori","jamg'armaning investitsiyadan kamligi","eksportning importdan ortishi"]},
+  {q:"Quyidagi mutanosibliklardan qaysi biri umumiqtisodiy xarakterga ega?",opts:["YaIM va uning harakat shakllari o'rtasidagi mutanosiblik","faqat bir korxona ichidagi nisbat","faqat bir tarmoq ichidagi nisbat","faqat hududiy ishlab chiqarish nisbati"]},
+  {q:"Quyidagilaridan qaysi biri O'zbekistonda makroiqtisodiyotni barqarorlashtirish siyosatidan ko'zda tutilgan maqsad emas?",opts:["xomashyo yo'nalishini kuchaytirish","inflyatsiyani jilovlash","iqtisodiy o'sishni rag'batlantirish","bandlikni qo'llab-quvvatlash"]},
+  {q:"Yalpi iste'mol va milliy ishlab chiqarish natijalari o'rtasidagi muvozatlik uning qaysi turida ifodalanadi?",opts:["umumiy muvozanatlik","xususiy muvozanatlik","xalqaro muvozanatlik","tarmoqlararo muvozanatlik"]},
+  {q:"Qaysi xususiy muvozanatlik barcha bozorlardagi muvozanatlikni anglatadi?",opts:["umumiy muvozanatlik","qisman muvozanatlik","oraliq muvozanatlik","hududiy muvozanatlik"]},
+  {q:"YaIM va uning harakat shakllari, iste'mol va jamg'arma, tovarlar miqdori va pul massasi, aholi daromadlari va xarajatlari o'rtasidagi mutanosiblik nima deb nomlanadi?",opts:["umumiqtisodiy mutanosiblik","tarmoqlararo mutanosiblik","hududiy mutanosiblik","ichki bozor mutanosibligi"]},
+  {q:"Qaysi iqtisodiy mutanosiblik xalqaro mehnat taqsimoti orqali bog'lanish darajasini ifodalaydi?",opts:["davlatlararo mutanosiblik","ichki tarmoq mutanosibligi","korxona ichki mutanosibligi","hududiy mutanosiblik"]},
+  {q:"Quyidagilarning qaysi biri tarkibiy o'zgarishning asosiy yo'nalishi hisoblanmaydi?",opts:["xomashyo yo'nalishini kuchaytirish","iqtisodiyot tarmoqlarini diversifikatsiya qilish","qayta ishlash tarmoqlarini rivojlantirish","yuqori qo'shilgan qiymatli mahsulot ulushini oshirish"]},
+  {q:"2025-yilda O'zbekistonda YaIM hajmi nechchi foizga o'sdi?",opts:["7,7 %","6,2 %","8,5 %","5,9 %"]},
+  {q:"Iqtisodiy sikl deb nima aytiladi?",opts:["iqtisodiyot rivojlanishining bir holatidan boshlanib, bir necha fazalarni bosib o'tib, dastlabki holatiga qaytguncha o'tgan davr","faqat narxlarning doimiy oshib borishi","faqat ishlab chiqarishning uzluksiz o'sishi","faqat import va eksport almashinuvi"]},
+  {q:"Qaysi omil siklni keltirib chiqarmaydi?",opts:["tasodifiy, bir martalik hodisa","investitsion faollik o'zgarishi","texnologik yangilanishlar","kredit kengayishi va qisqarishi"]},
+  {q:"Iqtisodiy siklning kelib chiqishini faqat tashqi omillarga bog'lovchi nazariyani aniqlang.",opts:["eksternal nazariya","internal nazariya","monetar nazariya","institutsional nazariya"]},
+  {q:"Iqtisodiy siklining kelib chiqishini faqat ichki omillarga bog'lovchi nazariya aniqlang.",opts:["internal nazariya","eksternal nazariya","fizikratlar nazariyasi","merkantilizm nazariyasi"]},
+  {q:"Qaysi sikl 'qurilish sikli' deb ham nomlanadi?",opts:["Kuznets sikli","Kondratev sikli","Kitchin sikli","Juglar sikli"]},
+  {q:"Qaysi sikl 'uzun to'lqinlar' sikli deb ataladi?",opts:["Kondratev sikli","Kuznets sikli","Kitchin sikli","qisqa muddatli sikl"]},
+  {q:"Siklning qaysi fazasida iqtisodiy faollik o'zining eng past darajasiga tushib, nisbatan muhim bo'lib turadi?",opts:["turg'unlik (depressiya)","yuksalish","jonlanish","cho'qqi nuqta"]},
+  {q:"Iqtisodiy siklni farqlantiruvchi belgini aniqlang.",opts:["davriyligi","faqat ishlab chiqarish hajmi","faqat narxlar indeksi","faqat aholining daromadi"]},
+  {q:"Iqtisodiy faollikni tavsiflovchi qaysi ko'rsatkich sikl fazalarini ajratishda asosiy mezon hisoblanadi?",opts:["real YaIM (YAMM) hajmi","nominal ish haqi","eksport ulushi","davlat byudjeti daromadi"]},
+  {q:"Tarkibiy inqirozlarni keltirib chiqaruvchi omilni aniqlang.",opts:["fan-texnika taraqqiyoti va tarkibiy o'zgarishlar","faqat soliqlarning kamayishi","faqat import hajmining o'sishi","faqat pul massasining qisqarishi"]},
+  {q:"Iqtisodiyotdagi turg'unlik tufayli yuzaga kelgan ishsizlikni aniqlang.",opts:["siklik ishsizlik","friksion ishsizlik","tarkibiy ishsizlik","mavsumiy ishsizlik"]},
+  {q:"Ouken koeffitsiyentini belgilang.",opts:["2,5","1,5","3,5","4,0"]},
+  {q:"Fillips egri chizig'i nimalar o'rtasidagi bog'liqlikni ifodalaydi?",opts:["inflyatsiya va ishsizlik o'rtasidagi bog'liqlikni","YaIM va eksport o'rtasidagi bog'liqlikni","investitsiya va soliqlar o'rtasidagi bog'liqlikni","renta va ish haqi o'rtasidagi bog'liqlikni"]},
+  {q:"Fillips egri chizig'i bo'yicha quyidagicha xulosa chiqarish mumkin:",opts:["inflyatsiya oshsa, ishsizlik kamayadi","inflyatsiya oshsa, ishsizlik ham oshadi","ishsizlik oshsa, inflyatsiya ham oshadi","inflyatsiya va ishsizlik o'rtasida bog'liqlik yo'q"]},
+  {q:"Iqtisodiy faol aholi 6,7 mln. kishini, ishsizlar 0,5 mln. kishini tashkil qilsa, bandlik darajasi necha foizni tashkil qiladi?",opts:["92,5 %","7,5 %","85,0 %","90,0 %"]},
+  {q:"Ishsizlikning tabiiy darajasi 5%ni, haqiqiy darajasi 8,5%ni tashkil qilsa, Ouken qonuni bo'yicha YaMM ning orqada qolishi necha foizni tashkil qiladi?",opts:["8,75 %","7,0 %","5,0 %","10,5 %"]},
+  {q:"Agar nominal YaMM 330 mlrd. so'mni, ishsizlikning tabiiy darajadan ortiqligi tufayli YaMMning orqada qolishi 8,75%ni tashkil qilsa, iqtisodiyot qancha mahsulot yo'qotgan bo'ladi?",opts:["28,9 mlrd. so'm","18,9 mlrd. so'm","33,0 mlrd. so'm","25,0 mlrd. so'm"]},
+  {q:"To'liq bandlilik sharoitida sikllik ishsizlik darajasi qanday miqdorga teng?",opts:["0 ga teng","2,5 % ga teng","5 % ga teng","7 % ga teng"]},
+  {q:"Ouken qonuniga binoan siklli ishsizlik darajasi tabiiy darajasidan 2% ga ko'proq oshganda, yalpi ichki mahsulotning hajmi necha foizga kamayadi?",opts:["5 %","2 %","4 %","8 %"]},
+  {q:"Universitetni bitirgan, ish qidirayotgan talaba ishsizlikning qanday turiga kiradi?",opts:["friksion ishsizlik","tarkibiy ishsizlik","siklik ishsizlik","yashirin ishsizlik"]},
+  {q:"To'liq bandlilik sharoitida tabiiy ishsizlik nimada namoyon bo'ladi?",opts:["friksion va tarkibiy ishsizlikda","faqat siklik ishsizlikda","faqat yashirin ishsizlikda","faqat mavsumiy ishsizlikda"]},
+  {q:"Yangi yashash joyiga ko'chib o'tish natijasida asosiy ish joyini vaqtincha yo'qotib, faol ish izlayotganlik holati ishsizlikning qaysi turiga kiradi?",opts:["friksion ishsizlik","tarkibiy ishsizlik","muassasaviy ishsizlik","siklik ishsizlik"]},
+  {q:"Ishchi kuchiga bo'lgan talabning o'zgarishi natijasida kelib chiqadigan ishsizlik turini belgilang.",opts:["tarkibiy ishsizlik","friksion ishsizlik","yashirin ishsizlik","mavsumiy ishsizlik"]},
+  {q:"Boshqarish tizimidagi o'zgarishlar natijasida kelib chiqadigan ishsizlikning turi nima deb nomlanadi?",opts:["muassasaviy ishsizlik","friksion ishsizlik","siklik ishsizlik","yashirin ishsizlik"]},
+  {q:"Iqtisodiy faol aholining ish kuni yoki haftasi davomida to'liq band bo'lmagan qismi qanday ishsizlik turiga kiradi?",opts:["yashirin ishsizlik","friksion ishsizlik","tarkibiy ishsizlik","muassasaviy ishsizlik"]},
+  {q:"Quyidagilarning qaysi biri ishsizlikning tabiiy, ya'ni muqarrar darajasini ifodalaydi?",opts:["friksion va tarkibiy ishsizlik yig'indisi","friksion va siklik ishsizlik yig'indisi","yashirin va tarkibiy ishsizlik yig'indisi","faqat friksion ishsizlik"]},
+  {q:"Ishsizlik darajasi qanday aniqlanadi?",opts:["ishsizlar sonining iqtisodiy faol aholi soniga nisbatining foizdagi ifodasi","bandlar sonining jami aholi soniga nisbati","ishlab chiqarish hajmining ishchilar soniga nisbati","daromadning mehnat resurslariga nisbati"]},
+  {q:"Qaysi qonun ishsizlik darajasi bilan YaIM hajmi o'rtasidagi bog'liqlikni ko'rsatadi?",opts:["Ouken qonuni","Laffer qonuni","Engel qonuni","Gossen qonuni"]},
+  {q:"Qachon haqiqiy YaIM hajmi uning potensial YaIM hajmidan ortib ketadi?",opts:["iqtisodiyot haddan tashqari qizib ketganda, ya'ni to'liq bandlikdan yuqori holatda","faqat retsessiya paytida","faqat inflyatsiya nol bo'lganda","faqat eksport kamayganda"]},
+  {q:"Agar dividend 800 so'm, foiz stavkasi 8% bo'lsa, aksiya kursi necha so'm bo'ladi?",opts:["10000 so'm","8000 so'm","6400 so'm","12000 so'm"]},
+  {q:"Davlat qachon rag'batlantiruvchi fiskal siyosat yuritayotgan bo'ladi?",opts:["davlat xarajatlarini oshirib, soliqlarni pasaytirganda","davlat xarajatlarini kamaytirib, soliqlarni oshirganda","pul massasini keskin qisqartirganda","import bojlarini nolga tushirganda"]},
+  {q:"Davlat qachon faol rag'batlantiruvchi fiskal siyosat yuritayotgan bo'ladi?",opts:["iqtisodiy pasayish davrida ongli ravishda davlat xarajatlarini ko'paytirib, soliqlarni kamaytirganda","inflyatsiya davrida soliqlarni oshirganda","eksport hajmi pasayganda bojlarni oshirganda","faqat pul emissiyasi qilganda"]},
+  {q:"Quyidagi soliqlardan qaysilari 'iste'mol' soliqlari hisoblanadi?",opts:["qo'shilgan qiymat solig'i, aksizlar va boj to'lovlari","daromad solig'i va foyda solig'i","yer solig'i va mol-mulk solig'i","ijtimoiy soliq va dividend solig'i"]},
+  {q:"Quyidagilarning qaysi biri davlat qarzining real muammolaridan birini ifodalaydi?",opts:["xususiy investitsiyalarni siqib chiqarish","ish haqi fondining avtomatik ortishi","eksportning majburiy ko'payishi","narxlarning darhol pasayishi"]},
+  {q:"Byudjet taqchilligi qachon vujudga keladi?",opts:["byudjet daromadlari xarajatlarni qoplay olmaganda","eksport importdan oshganda","davlat qarzi kamayganda","foyda solig'i nolga tushganda"]},
+  {q:"Quyidagi hollardan qaysi biri regressiv soliqlarni xarakterlaydi?",opts:["daromad ortishi bilan o'rtacha soliq stavkasi pasayib borishi","daromad ortishi bilan o'rtacha soliq stavkasi oshib borishi","soliq stavkasi o'zgarmas qolishi","soliqning butunlay bekor qilinishi"]},
+  {q:"Byudjet taqchilligini bartaraf qilishga erishish uchun qanday mutanosiblik ta'minlanishi kerak?",opts:["byudjet daromadlari va xarajatlari muvozanati","eksport va importning qat'iy tengligi","ish haqi va foydaning tengligi","investitsiya va jamg'armaning nolga tengligi"]},
+  {q:"Markazlashgan pul fondlarining shakllantirilishi jarayonida vujudga keladigan munosabatlar nima deyiladi?",opts:["moliya","kredit","investitsiya","amortizatsiya"]},
+  {q:"Sug'urtaning qaysi turi iqtisodiy faollikni rag'batlantiradi?",opts:["tadbirkorlik xatarlarini sug'urtalash","faqat shaxsiy sug'urta","faqat ijtimoiy sug'urta","faqat tibbiy sug'urta"]},
+  {q:"Byudjet taqchilligini to'ldirish usullarining qaysi biri inflyatsiya jarayonining kuchayishi bilan birga boradi?",opts:["pul emissiyasi","tashqi qarz olish","ichki obligatsiyalar chiqarish","soliqlarni vaqtincha kamaytirish"]},
+  {q:"Byudjet taqchilligini to'ldirishning qaysi usulida milliy daromadning bir qismi foiz to'lovlari shaklida chetga chiqib ketish xavfi mavjud bo'ladi?",opts:["tashqi qarz olish","pul emissiyasi","ichki jamg'armalarni jalb qilish","davlat xarajatlarini qisqartirish"]},
+  {q:"Soliqning qaysi tamoyili iqtisodiyotning barcha subyektlari belgilangan miqdorda va muddatda soliqlarni to'lash shartligini ifodalaydi?",opts:["majburiylik tamoyili","adolatlilik tamoyili","qulaylik tamoyili","barqarorlik tamoyili"]},
+  {q:"Soliqning qaysi tamoyili teng miqdorda daromad oluvchilar bir xil miqdorda soliq to'lashi lozimligini bildiradi?",opts:["adolatlilik tamoyili","majburiylik tamoyili","tejamkorlik tamoyili","aniqlik tamoyili"]},
+  {q:"Qaysi soliq turida daromadlar ortishi bilan soliqlarning o'rtacha stavkasi ham o'sib boradi?",opts:["progressiv soliq","proporsional soliq","regressiv soliq","bilvosita soliq"]},
+  {q:"Qaysi soliq turida soliq stavkasi daromad hajmiga bog'liq bo'lmagan holda o'zgarishsiz qoladi?",opts:["proporsional soliq","progressiv soliq","regressiv soliq","aksiz solig'i"]},
+  {q:"Qaysi soliq turida daromadlar ortib borishi bilan soliqlarning o'rtacha stavkasi ham pasayib boradi?",opts:["regressiv soliq","progressiv soliq","proporsional soliq","to'g'ri soliq"]},
+  {q:"Amal qilish darajasi (iqtisodiyot ko'lami)ga ko'ra turkumlangan soliq turlarini aniqlang.",opts:["umumdavlat va mahalliy soliqlar","to'g'ri va egri soliqlar","progressiv va regressiv soliqlar","jismoniy va yuridik shaxs soliqlari"]},
+  {q:"Soliqqa tortish subyektlari bo'yicha turkumlangan soliq turini aniqlang.",opts:["jismoniy va huquqiy shaxslardan undiriladigan soliqlar","to'g'ri va egri soliqlar","umumdavlat va mahalliy soliqlar","progressiv va proporsional soliqlar"]},
+  {q:"Olinadigan soliq summasining soliq solinadigan daromad miqdoriga nisbatining foizdagi ifodasi qanday ko'rsatkich hisoblanadi?",opts:["soliq stavkasi","soliq yuki","soliq bazasi","soliq obyekti"]},
+  {q:"Davlat byudjetiga daromadlar tushumi va soliq stavkasi o'rtasidagi bog'liqlikni qaysi iqtisodchi olim asoslab bergan?",opts:["A. Laffer","A. Marshall","J. Keynes","D. Rikardo"]},
+  {q:"Sug'urtaning qaysi vazifasi uning mohiyatini to'laroq ifodalaydi?",opts:["zararlarni qoplash vazifasi","faqat nazorat vazifasi","faqat rejalashtirish vazifasi","faqat rag'batlantirish vazifasi"]},
+  {q:"Davlat moliya siyosatini amalga oshirishning qaysi dastagi ishlab chiqaruvchilar faoliyatining barqarorligini ta'minlash va ijtimoiy himoyalash maqsadini ko'zlaydi?",opts:["sug'urta","amortizatsiya","aksiz","bojxona boji"]},
+  {q:"Davlatning obligatsiyalarini chiqarib, aholi va xususiy biznesdan qarz olishi nima deyiladi?",opts:["davlat krediti","pul emissiyasi","transfert to'lovi","subsidiyalash"]},
+  {q:"Foiz stavkasiga ta'sir qiluvchi asosiy omilni toping.",opts:["pulga talab va pul taklifi nisbati","faqat eksport hajmi","faqat ish haqi darajasi","faqat aholi soni"]},
+  {q:"Qaysi kredit muassasasi 'Davlat banki', 'Banklar banki' va 'Ijtimoiy bank' deb nomlanadi?",opts:["Markaziy bank","tijorat banki","investitsiya banki","ipoteka banki"]},
+  {q:"Quyidagilarning qaysi biri tijorat banklarining vazifasiga kirmaydi?",opts:["naqd pul emissiyasi","kredit berish","depozitlarni jalb qilish","hisob-kitob operatsiyalarini bajarish"]},
+  {q:"Quyidagilarning qaysi biri ixtisoslashgan aksiyadorlik tijorat banki tarkibiga kirmaydi?",opts:["Markaziy bank","investitsiya banki","ipoteka banki","jamg'arma banki"]},
+  {q:"Banklarning moliyaviy resurslarini jalb qilish bilan bog'liq operatsiyalari nima deb nomlanadi?",opts:["passiv operatsiyalar","aktiv operatsiyalar","vositachilik operatsiyalari","inkasso operatsiyalari"]},
+  {q:"Banklarning moliyaviy resurslarini joylashtirish bilan bog'liq operatsiyalari nima deb nomlanadi?",opts:["aktiv operatsiyalar","passiv operatsiyalar","emissiya operatsiyalari","hisob-kitob operatsiyalari"]},
+  {q:"Quyidagilarning qaysi biri bank foyda normasini aniqlab beradi?",opts:["bank sof foydasining uning o'z kapitaliga nisbatining foizdagi ifodasi","bank aktivlarining depozitlarga nisbati","bank kreditlarining jamg'armalarga nisbati","bank xarajatlarining daromadlarga nisbati"]},
+  {q:"Banklarning pul hosil qilish, ya'ni pul taklifini ko'paytirish layoqati nima deyiladi?",opts:["pul multiplikatori","pul deflyatori","akselerator","monetizatsiya"]},
+  {q:"Markaziy bankning muomaladagi pul massasini o'zgartirish maqsadida qimmatli qog'ozlar bozorida davlatning qisqa muddatli obligatsiyalarni sotishi va sotib olishi nima deyiladi?",opts:["ochiq bozordagi operatsiyalar","hisob stavkasi siyosati","majburiy zaxira siyosati","qayta moliyalash siyosati"]},
+  {q:"Markaziy bankning tijorat banklarining majburiy ehtiyot normalarini o'zgartirish orqali pul taklifiga ta'sir ko'rsatishi nima deb nomlanadi?",opts:["majburiy zaxira normasi siyosati","ochiq bozor siyosati","fiskal siyosat","transfert siyosati"]},
+  {q:"Markaziy bankning tijorat banklarning kreditlarga bo'lgan talabiga va investitsion faolikka ta'sir ko'rsatish usulini belgilang.",opts:["hisob stavkasi siyosati","davlat xarajatlari siyosati","soliq stavkasi siyosati","boj siyosati"]},
+  {q:"Markaziy bankning pul taklifini ko'paytirish va shu orqali foiz stavkasini pasaytirish hamda investitsiyalar o'sishini rag'batlantirishga qaratilgan siyosati nima deb nomlanadi?",opts:["arzon pullar siyosati","qimmat pullar siyosati","restriktiv fiskal siyosat","proteksionistik siyosat"]},
+  {q:"Markaziy bankning pul taklifini qisqartirishi va u orqali foiz stavkasini ko'tarishi hamda investitsion faollikni cheklashga qaratilgan siyosati nima deyiladi?",opts:["qimmat pullar siyosati","arzon pullar siyosati","rag'batlantiruvchi fiskal siyosat","subsidiya siyosati"]},
+  {q:"Inflyatsiya kuchayganda monetizatsiya koeffitsiyentida qanday o'zgarish bo'ladi?",opts:["pasayadi","oshadi","o'zgarmaydi","nolga tenglashadi"]},
+  {q:"Quyidagi ta'riflarning qaysi biri 'pulga talab' iqtisodiy tushunchasini to'g'ri ifodalaydi?",opts:["aholi va xo'jalik yurituvchi subyektlarning pul mablag'larini saqlashga bo'lgan ehtiyoji","davlat byudjetidan ajratiladigan mablag'lar hajmi","faqat banklarning kredit berish hajmi","faqat eksport-import operatsiyalariga bo'lgan ehtiyoj"]},
+  {q:"Bitimlar uchun zarur bo'lgan pulga talab qanday o'zgaradi:",opts:["nominal YaIM hajmiga to'g'ri mutanosib o'zgaradi","foiz stavkasiga to'g'ri mutanosib o'zgaradi","narxlar pasayganda ortadi","faqat import hajmiga bog'liq bo'ladi"]},
+  {q:"Pul va tovar massasi o'zgarmagani holda pulning aylanish tezligining ortishi nimaga olib keladi?",opts:["narxlar darajasining oshishiga","narxlar darajasining pasayishiga","ishsizlikning kamayishiga","eksportning qisqarishiga"]},
+  {q:"Quyidagi ta'riflarning qaysi biri 'denominatsiya' iqtisodiy tushunchasini to'g'ri ifodalaydi?",opts:["amaldagi pul birliklarini ma'lum nisbatda yangi pul birliklari bilan almashtirish","milliy valyuta kursining pasayishi","narxlar darajasining umumiy oshishi","bank foiz stavkasining kamaytirilishi"]},
+  {q:"Pul tizimining tarkibiga quyidagilardan qaysi biri kiradi?",opts:["milliy pul birligi","davlat byudjeti taqchilligi","ish haqi fondi","sof eksport hajmi"]},
+  {q:"Qaysi nazariya pulga maxsus tovar sifatida qaraydi?",opts:["metallistik nazariya","keynschilik nazariyasi","monetarizm nazariyasi","fiziokratlar nazariyasi"]},
+  {q:"Iste'mol tovarlariga narx indeksi 2024-yilda 120, 2025-yilda 126 ga teng bo'lsa, inflyatsiya sur'ati nechchi foizni tashkil qiladi?",opts:["5 %","6 %","4 %","7 %"]},
+  {q:"Respublikamizda faqatgina naqd pul taklifini qaysi pul agregati belgilab beradi?",opts:["M0","M1","M2","M3"]},
+  {q:"Tovarlar hajmiga nisbatan pul miqdorining muomalada ko'payishi qanday oqibatlarga olib kelishi mumkin?",opts:["inflyatsiyaga olib keladi","narxlarning keskin pasayishiga olib keladi","faqat eksportning oshishiga olib keladi","ishsizlikni butunlay yo'qotadi"]},
+  {q:"Quyidagi ta'riflarning qaysi biri 'devalvatsiya' iqtisodiy tushunchasini to'g'ri ifodalaydi?",opts:["milliy valyuta kursining chet el valyutasiga nisbatan pasayishi","pul birligining yiriklashtirilishi","narxlar umumiy darajasining tushishi","bank zaxira normasining oshishi"]},
+  {q:"Quyidagilardan qaysi biri pul tizimi tarkibiga kirmaydi?",opts:["davlat byudjeti","milliy valyuta","pul muomalasini tartibga solish qoidalari","pul belgilarini emissiya qilish tartibi"]},
+  {q:"Qayd qilinganlardan qaysi biri pul bozori turini anglatmaydi?",opts:["tovar bozori","qisqa muddatli ssuda kapitallari bozori","banklararo pul bozori","valyuta bozori"]},
+  {q:"Ayirboshlash vositasi sifatidagi pulga talab miqdori qaysi ko'rsatkichga to'g'ri mutanosiblikda o'zgaradi?",opts:["daromad hajmiga","foiz stavkasiga","soliq stavkasiga","bojxona to'lovlariga"]},
+  {q:"Investitsiyalar uchun pulga talab miqdori qaysi ko'rsatkichga teskari mutanosiblikda o'zgaradi?",opts:["foiz stavkasiga","aholi soniga","ish haqi fondiga","eksport hajmiga"]},
+  {q:"Joriy va bazis davrdagi narxlar nisbati qanday ko'rsatkich hisoblanadi?",opts:["narx indeksi","multiplikator","akselerator","rentabellik darajasi"]},
+  {q:"Inflyatsiyaning iqtisodiy oqibatlaridan qaysi birida natural xo'jalikning rivojlanish xavfi mavjud bo'ladi?",opts:["giperinflyatsiyada","mo'tadil inflyatsiyada","mavsumiy inflyatsiyada","import inflyatsiyasida"]},
+  {q:"Inflyatsiya sharoitida davlatning tashqi omillar ta'sirini kamaytirishga qaratilgan chora-tadbirlari nimani ko'zda tutadi?",opts:["importga qaramlikni kamaytirish va eksport salohiyatini oshirishni","faqat soliqlarni oshirishni","faqat pul emissiyasini ko'paytirishni","faqat ish haqini muzlatib qo'yishni"]},
+  {q:"Inflyatsiyaning kelib chiqishiga sabab bo'lmaydigan omilni belgilang",opts:["mehnat unumdorligining o'sishi","pul massasining ortishi","ishlab chiqarish xarajatlarining oshishi","talabning haddan tashqari ortishi"]},
+  {q:"Davlat qarzi deb nimaga aytiladi?",opts:["davlatning ichki va tashqi qarz majburiyatlari yig'indisi","faqat banklarning kredit portfeli","faqat aholi omonatlari summasi","korxonalarning o'zaro qarzlari yig'indisi"]},
+  {q:"Quyidagilarning qaysi biri davlat tomonidan tartibga solishning bevosita usullariga mos kelmaydi?",opts:["soliqlar va kredit orqali tartibga solish","litsenziyalash","kvotalash","narxlarni ma'muriy belgilash"]},
+  {q:"Davlat byudjet daromadlarini qayta taqsimlashni qanday amalga oshiradi?",opts:["transfert to'lovlar va ijtimoiy dasturlar orqali","faqat eksportni oshirish orqali","faqat bojxona stavkalarini tushirish orqali","faqat foiz stavkasini o'zgartirish orqali"]},
+  {q:"Qaysi oqim davlatning iqtisodiyotga faol aralashuvi g'oyasini himoya qilishni davom ettiradi?",opts:["keynschilik","monetarizm","merkantilizm","fiziokratizm"]},
+  {q:"Qaysi oqim davlatning iqtisodiyotga eng kam darajada aralashuvi pul muomalasi doirasida bo'lishi kerak deb ta'kidlaydi?",opts:["monetarizm","keynschilik","marksizm","institutsionalizm"]},
+  {q:"Iqtisodiyotni davlat tomonidan tartibga solish (IDTTS) usullari qanday xarakterdagi tadbirlar tizimidan iborat?",opts:["bevosita va bilvosita xarakterdagi tadbirlar tizimidan","faqat moliyaviy tadbirlar tizimidan","faqat ma'muriy tadbirlar tizimidan","faqat tashqi savdo tadbirlaridan"]},
+  {q:"Quydagilardan qaysi biri davlatning iqtisodiy o'sishini rag'batlantirish vazifasiga kirmaydi?",opts:["xomashyo yo'nalishini kuchaytirish","investitsiyalarni rag'batlantirish","raqobat muhitini yaxshilash","ishlab chiqarish samaradorligini oshirish"]},
+  {q:"Davlatning iqtisodiyotni tartibga solishga qaratilgan bilvosita usullaridan qaysi biri yalpi talabni kengaytiradi?",opts:["davlat xarajatlarini oshirish va soliqlarni kamaytirish","majburiy zaxira normasini oshirish","kredit foizini oshirish","import bojlarini keskin ko'paytirish"]},
+  {q:"Davlatning iqtisodiyotiga ta'sir ko'rsatishning tashqi iqtisodiy dastagi nima deb ataladi?",opts:["tashqi iqtisodiy siyosat","amortizatsiya siyosati","ichki investitsiya siyosati","ijtimoiy sug'urta siyosati"]},
+  {q:"Jinni koeffitsiyenti 0,35dan 0,55ga o'sganda qanday iqtisodiy o'zgarish yuz beradi?",opts:["daromadlar tabaqalanishi kuchayadi","daromadlar tengligi ortadi","inflyatsiya pasayadi","bandlik darajasi o'zgarmaydi"]},
+  {q:"Pareto qonuniga ko'ra:",opts:["daromadlarning katta qismi aholining kichik qismi qo'lida to'planadi","daromadlar barcha qatlamlarga teng taqsimlanadi","narxlar doimo ish haqi bilan teng o'sadi","jamg'arma faqat davlat qo'lida bo'ladi"]},
+  {q:"Lorens egri chizig'i bissektrisa o'qidan ancha uzoqlashishi nimani bildiradi?",opts:["daromadlar bo'yicha tabaqalanish kuchayganini bildiradi","daromadlar teng taqsimlanganini bildiradi","inflyatsiya pasayganini bildiradi","ish haqi fondi ko'payganini bildiradi"]},
+  {q:"Qaysi vaqtda ishchining real ish haqi oshadi?",opts:["nominal ish haqi narxlar darajasiga nisbatan tezroq oshganda","nominal ish haqi o'zgarmay, narxlar oshganda","faqat soliqlar oshganda","faqat eksport kamayganda"]},
+  {q:"O'zbekistonda aholining ma'naviy ruhiy tiklanishi qanday umumbashariy negizga asoslanadi?",opts:["milliy va umuminsoniy qadriyatlarga","faqat tashqi iqtisodiy aloqalarga","faqat davlat byudjeti o'sishiga","faqat sanoat modernizatsiyasiga"]},
+  {q:"Nominal daromaddan soliqlar va boshqa majburiy to'lovlar chiqarib tashlangandan keyin qolgan qismiga nima deyiladi?",opts:["ixtiyoridagi daromad","real daromad","milliy daromad","sof foyda"]},
+  {q:"Nominal daromadning sotib olish layoqati yoki unga xarid qilish mumkin bo'lgan tovarlar va xizmatlar miqdoriga nima deyiladi?",opts:["real daromad","ixtiyoridagi daromad","transfer daromadi","yalpi daromad"]},
+  {q:"Quyidalarning qaysi biri orqali oilalarning turli qatlamlari o'rtasidagi daromadlar tengsizligini miqdoriy aniqlash mumkin:",opts:["Djini koeffitsiyenti","deflyator","akselerator","multiplikator"]},
+  {q:"'Turmush sifati indeksi'da qaysi ko'rsatkich aholining iqtisodiy faolligini aks ettiradi?",opts:["bandlik darajasi","faqat tug'ilish darajasi","faqat narx indeksi","faqat eksport hajmi"]},
+  {q:"O'zbekistonda tashqi iqtisodiy aloqalar qanday hamkorlik asosida olib boriladi?",opts:["o'zaro manfaatli hamkorlik asosida","faqat bir tomonlama manfaat asosida","faqat davlat monopoliyasi asosida","faqat bojlar orqali"]},
+  {q:"O'zbekistonda tashqi iqtisodiy aloqalar qanday tamoyillarga asoslanadi?",opts:["teng huquqlilik va o'zaro manfaatdorlik tamoyillariga","faqat proteksionizm tamoyiliga","faqat yopiq iqtisodiyot tamoyiliga","faqat ichki bozor ustunligiga"]},
+  {q:"Shanxay hamkorlik tashkiloti (SHOS) qachon tuzilgan?",opts:["2001-yil","1995-yil","2005-yil","1991-yil"]},
+  {q:"Xalqaro iqtisodiy integratsiyaning eng oddiy shakli nima deb nomlanadi?",opts:["erkin savdo zonasi","bojxona ittifoqi","umumiy bozor","iqtisodiy va valyuta ittifoqi"]},
+  {q:"Jahon xo'jaligining vujudga kelish shart-sharoitlarining qaysi biri birlamchi va tarixiy davr nuqtai nazardan dastlabki hisoblanadi?",opts:["xalqaro mehnat taqsimoti","valyuta bozorining shakllanishi","xalqaro kredit munosabatlari","bojxona ittifoqining tuzilishi"]},
+  {q:"Kapitali milliy va faoliyat qilish doirasi xalqaro ko'lamdagi kompaniyalar qanday nomlanadi?",opts:["transmilliy kompaniyalar","mahalliy kompaniyalar","davlat korxonalari","xususiy banklar"]},
+  {q:"Makroiqtisodiy nazariyada 'sterilizatsiya' qanday iqtisodiy chora hisoblanadi?",opts:["pul massasidagi o'zgarishni neytrallash chorasi","narxlarni davlat tomonidan muzlatish chorasi","soliqlarni keskin oshirish chorasi","importni to'liq taqiqlash chorasi"]},
+  {q:"Qaysi nazariyaga ko'ra, har bir mamlakat o'zida kamroq xarajat sarflanadigan mahsulotlarni ishlab chiqarishi, nisbatan yuqori xarajatlarni taqozo qiladigan tovarlarni esa chetdan sotib olishi lozim?",opts:["A. Smitning mutlaq ustunlik nazariyasi","D. Rikardoning nisbiy ustunlik nazariyasi","Keynsning samarali talab nazariyasi","Lafferning soliq nazariyasi"]},
+  {q:"Qaysi nazariyada, xarajatlar nisbatidagi farq aynan olingan mamlakatda qaysi tovarlarni ishlab chiqarish, qaysilarini ayirboshlash orqali chetdan sotib olish lozimligiga asoslanadi?",opts:["D. Rikardoning nisbiy ustunlik nazariyasi","A. Smitning mutlaq ustunlik nazariyasi","monetarizm nazariyasi","merkantilizm nazariyasi"]},
+  {q:"Jamiyat ehtiyojlari, uning iqtisodiy imkoniyatlari va ishlab chiqarish natijalarining miqdoran hamda tarkiban mos kelishlik darajasi nima deb ataladi?",opts:["umumiy makroiqtisodiy muvozanatlik","xususiy muvozanatlik","tarkibiy inqiroz","fiskal barqarorlik"]},
+  {q:"Quyidagilarning qaysi biri iqtisodiy beqarorlikni anglatmaydi?",opts:["iqtisodiy o'sish","inflyatsiya","ishsizlik","byudjet taqchilligi"]},
+  {q:"Ishlab chiqarish zanjirida quyidagi ma'lumotlar mavjud: xom ashyo – 800 mlrd., qayta ishlash – 1300 mlrd., yakuniy mahsulot – 1900 mlrd. so'm. YaIMni qo'shilgan qiymat usuli orqali hisoblang.",opts:["1900 mlrd. so'm","4000 mlrd. so'm","3200 mlrd. so'm","1100 mlrd. so'm"]},
+  {q:"YaIMni xarajatlar oqimi bo'yicha hisoblang. Iste'mol–5000, investitsiya–1500, davlat xaridi–2000, eksport–800, import–1300 mlrd. so'm.",opts:["8000 mlrd. so'm","9300 mlrd. so'm","5800 mlrd. so'm","7000 mlrd. so'm"]},
+  {q:"YaIMni daromadlar oqimi bo'yicha hisoblang. Ish haqi–4000, renta–600, foiz–400, amortizatsiya–500, egri soliqlar–300 mlrd. so'm.",opts:["5800 mlrd. so'm","8000 mlrd. so'm","6800 mlrd. so'm","5300 mlrd. so'm"]},
+  {q:"Nominal YaIM – 12000 mlrd. so'm, narx indeksi (P) – 1,20. Real YaIMni hisoblang.",opts:["10000 mlrd. so'm","14400 mlrd. so'm","10800 mlrd. so'm","9600 mlrd. so'm"]},
+  {q:"Bazis yilda narx – 250 ming so'm, joriy yilda narx – 300 ming so'm. Narx indeksini (P) aniqlang.",opts:["1,2 yoki 120 %","0,8 yoki 80 %","1,5 yoki 150 %","1,12 yoki 112 %"]},
+  {q:"YaIM – 9000 mlrd. so'm, iste'mol qilingan kapital – 1200 mlrd. so'm. SMMni hisoblang.",opts:["7800 mlrd. so'm","10200 mlrd. so'm","8400 mlrd. so'm","8700 mlrd. so'm"]},
+  {q:"SMM – 7800 mlrd. so'm, egri soliqlar – 800 mlrd. so'm. Milliy daromadni hisoblang.",opts:["7000 mlrd. so'm","8600 mlrd. so'm","7600 mlrd. so'm","6800 mlrd. so'm"]},
+  {q:"Nominal YaIM – 12000 mlrd. so'm, real YaIM – 10000 mlrd. so'm. Deflyatorni hisoblang.",opts:["120 %","100 %","83,3 %","20 %"]},
+  {q:"Yalpi investitsiyalar – 2000 mlrd. so'm, iste'mol qilingan kapital – 1500 mlrd. so'm. Sof investitsiyalarni aniqlang.",opts:["500 mlrd. so'm","3500 mlrd. so'm","1500 mlrd. so'm","250 mlrd. so'm"]},
+  {q:"YaIM – 15000 mlrd., chet eldan olingan daromad – 1200 mlrd., chet elga chiqarilgan daromad – 800 mlrd. so'm. Yalpi milliy daromadni (YaMD) aniqlang.",opts:["15400 mlrd. so'm","14600 mlrd. so'm","17000 mlrd. so'm","15000 mlrd. so'm"]},
+  {q:"Soliqlardan keyingi daromad 3000 mlrd., iste'mol 2400 mlrd. so'm. Iste'molga o'rtacha moyillikni (IO'M) aniqlang.",opts:["80 %","20 %","75 %","60 %"]},
+  {q:"Shaxsiy daromad 5000 mlrd., iste'mol 3500 mlrd. so'm. Jamg'armaga o'rtacha moyillikni (JO'M) aniqlang.",opts:["30 %","70 %","25 %","35 %"]},
+  {q:"2024-yil: daromad 2000 mlrd., iste'mol 1600 mlrd. so'm. 2025-yil: daromad 2500 mlrd., iste'mol 1900 mlrd. so'm. Iste'molga keyingi moyillikni (IKM) aniqlang.",opts:["0,6 yoki 60 %","0,8 yoki 80 %","0,4 yoki 40 %","0,5 yoki 50 %"]},
+  {q:"Milliy daromad 8000 mlrd., jamg'arish fondi 2000 mlrd. so'm. Jamg'arish normasini aniqlang.",opts:["25 %","20 %","30 %","40 %"]},
+  {q:"YaIM 1200 mlrd. so'mga, investitsiyalar 300 mlrd. so'mga ko'paygan. Investitsiyalar qaytimini (Ik) hisoblang.",opts:["4","3","2","5"]},
+  {q:"Korxona 900 mlrd. investitsiya kiritib, 150 mlrd. yillik sof foyda olgan. Investitsiyaning qoplanish muddatini aniqlang.",opts:["6 yil","5 yil","4 yil","8 yil"]},
+  {q:"Investitsiyalar 8 mlrd. so'mga oshgandan so'ng, sof milliy mahsulot 32 mlrd. so'mga ko'paygan. Multiplikatorni aniqlang.",opts:["4","2","8","6"]},
+  {q:"O'tgan yil milliy daromad 300 mlrd. so'mga o'sgach, joriy yil investitsiyalar 600 mlrd. so'mga oshdi. Akselerator koeffitsiyentini aniqlang.",opts:["2","0,5","3","1"]},
+  {q:"Diskont foiz stavkasi 10%, 2 yildan keyin 1210 mlrd. so'm qo'lga kiritiladi. Bugungi qiymatini hisoblang.",opts:["1000 mlrd. so'm","1100 mlrd. so'm","1210 mlrd. so'm","900 mlrd. so'm"]},
+  {q:"Qarzga berilgan kapital 500 mlrd., olingan daromad 80 mlrd. so'm. Foiz normasini aniqlang.",opts:["16 %","8 %","20 %","12 %"]},
+  {q:"Bazis yil real YaIM 500 mlrd., joriy yil 575 mlrd. so'm. Iqtisodiy o'sish sur'atini aniqlang.",opts:["15 %","12 %","10 %","18 %"]},
+  {q:"Real YaIM – 1634000 mlrd. so'm, aholi soni – 38 mln. kishi. Jon boshiga real YaIMni aniqlang.",opts:["43 mln. so'm","38 mln. so'm","40 mln. so'm","45 mln. so'm"]},
+  {q:"Ishlab chiqarish hajmi 900 mlrd. so'm, ishchilar soni 300 kishi. Ishlab chiqarish unumdorligini hisoblang.",opts:["3 mlrd. so'm","2 mlrd. so'm","4 mlrd. so'm","5 mlrd. so'm"]},
+  {q:"Asosiy kapital 1000 mlrd. so'm, ishchilar soni 250 kishi. Kapital qurollanishini aniqlang.",opts:["4 mlrd. so'm","5 mlrd. so'm","3 mlrd. so'm","2 mlrd. so'm"]},
+  {q:"Ishlab chiqarish hajmi 20%ga, mehnat resurslari 20%ga ortsa, texnologiya o'zgarmasa. Iqtisodiy o'sish turini aniqlang.",opts:["ekstensiv iqtisodiy o'sish","intensiv iqtisodiy o'sish","siklli iqtisodiy o'sish","nol iqtisodiy o'sish"]},
+  {q:"Nomoliyaviy aktivlar 900 mlrd., moliyaviy aktivlar 400 mlrd., majburiyatlar 500 mlrd. so'm. Sof kapital qiymatini hisoblang.",opts:["800 mlrd. so'm","1300 mlrd. so'm","400 mlrd. so'm","500 mlrd. so'm"]},
+  {q:"Milliy daromad 2000 mlrd., jamg'arish 400 mlrd. so'm. Jamg'arish normasini aniqlang.",opts:["20 %","25 %","15 %","30 %"]},
+  {q:"Yangi texnologiya joriy etilib, ishchilar soni o'zgarmasa, ishlab chiqarish 1000 mlrd.dan 1300 mlrd. so'mga oshsa, mehnat unumdorligi o'sish sur'atini hisoblang.",opts:["30 %","25 %","20 %","35 %"]},
+  {q:"Nominal YaIM – 2400 mlrd. so'm, narx indeksi – 1,20. Real YaIMni aniqlang.",opts:["2000 mlrd. so'm","2200 mlrd. so'm","1800 mlrd. so'm","2400 mlrd. so'm"]},
+  {q:"Moddiy boylik 1500 mlrd., nomoddiy boylik 300 mlrd., tabiiy boylik 700 mlrd. so'm. Umumiy milliy boylikni hisoblang.",opts:["2500 mlrd. so'm","2200 mlrd. so'm","1800 mlrd. so'm","2700 mlrd. so'm"]},
+  {q:"Ishsizlikning tabiiy darajasi 5%, haqiqiy darajasi 8%. Ouken qonuniga ko'ra YaIMning foizdagi yo'qotilishini aniqlang.",opts:["7,5 %","6 %","5 %","8 %"]},
+  {q:"Band aholi 18 mln., ishsizlar 2 mln. kishi. Ishsizlik darajasini aniqlang.",opts:["10 %","12 %","8 %","15 %"]},
+  {q:"Potensial YaIM 1000 mlrd., haqiqiy YaIM 920 mlrd. so'm. YaIMning uzilish hajmini aniqlang.",opts:["80 mlrd. so'm","60 mlrd. so'm","100 mlrd. so'm","120 mlrd. so'm"]},
+  {q:"Bazis yilda narx indeksi 110, joriy yilda 121. Inflyatsiya sur'atini aniqlang.",opts:["10 %","11 %","9 %","12 %"]},
+  {q:"YaIM 2000 mlrd. so'm, tashqi qarz 300 mlrd. so'm. Tashqi qarzning YaIMga nisbatan ulushini aniqlang.",opts:["15 %","12 %","10 %","18 %"]},
+  {q:"Pul massasi real ishlab chiqarish hajmidan 5 baravar ortiq bo'lsa, qanday holat yuz beradi?",opts:["inflyatsiya","deflyatsiya","retsessiya","turg'unlik"]},
+  {q:"Ishsizlik darajasi 7%dan 5%ga tushirilsa, qanday makroiqtisodiy natijaga olib keladi?",opts:["inflyatsiya kuchayadi","narxlar darajasi pasayadi","byudjet profitsiti yuzaga keladi","eksport kamayadi"]},
+  {q:"Haqiqiy ishsizlik 9%, friksion 3%, tarkibiy 2%. Siklik ishsizlik darajasini aniqlang.",opts:["4 %","5 %","3 %","2 %"]},
+  {q:"Narx indeksi 2022-yilda 125, 2023-yilda 150. Inflyatsiya sur'atini hisoblang.",opts:["20 %","25 %","15 %","18 %"]},
+  {q:"Jami soliq tushumlari 500 mlrd., YaIM 2000 mlrd. so'm. Soliq yukini hisoblang.",opts:["25 %","20 %","15 %","30 %"]},
+  {q:"Byudjet daromadlari 900 mlrd., xarajatlari 1050 mlrd. so'm. Byudjet taqchilligini aniqlang.",opts:["150 mlrd. so'm","100 mlrd. so'm","200 mlrd. so'm","50 mlrd. so'm"]},
+  {q:"Byudjet daromadlari 1200 mlrd., xarajatlari 1050 mlrd. so'm. Byudjet natijasini aniqlang.",opts:["byudjet profitsiti 150 mlrd. so'm","byudjet taqchilligi 150 mlrd. so'm","byudjet profitsiti 100 mlrd. so'm","muvozanatlashgan byudjet"]},
+  {q:"Daromad 10 mln.dan 20 mln. so'mga, soliq stavkasi 10%dan 15%ga oshsa. Bu qanday soliq turiga misol?",opts:["progressiv soliq","regressiv soliq","proporsional soliq","egri soliq"]},
+  {q:"Iqtisodiy pasayishda xarajatlar 200 mlrd. so'mga oshirib, soliqlar kamaytirilsa. Bu qanday fiskal siyosat?",opts:["rag'batlantiruvchi fiskal siyosat","cheklovchi fiskal siyosat","neytral fiskal siyosat","monetar siyosat"]},
+  {q:"YaIMni oshirish maqsadida davlat ongli ravishda investitsiyalarini ko'paytirsa, bu qaysi fiskal siyosat turiga misol?",opts:["faol rag'batlantiruvchi fiskal siyosat","cheklovchi fiskal siyosat","passiv fiskal siyosat","regressiv fiskal siyosat"]},
+  {q:"Agar mamlakatda soliq stavkasi 100%ga yetkazilsa, byudjet tushumlarida qanday o'zgarish bo'ladi?",opts:["byudjet tushumlari nolga tushadi","byudjet tushumlari ikki baravar oshadi","byudjet tushumlari o'zgarmaydi","byudjet profitsiti yuzaga keladi"]},
+  {q:"Byudjet daromadlari YaIMga nisbatan 22,6%, xarajatlari 26,6%. Byudjet taqchilligi YaIMga nisbatan qanchaga teng?",opts:["4 %","3 %","5 %","6 %"]},
+  {q:"Q=5000 birlik, P=4 ming so'm, V=2. Fisher tenglamasi asosida muomala uchun zarur pul miqdorini hisoblang.",opts:["10 000 000 so'm","20 000 000 so'm","8 000 000 so'm","12 000 000 so'm"]},
+  {q:"Bank deposit uchun foiz stavkasi 8%, kredit uchun 14%. Bank marja miqdorini aniqlang.",opts:["6 %","8 %","14 %","22 %"]},
+  {q:"Bank depozitlari 300000 mln. so'm, ehtiyot normasi 15%. Majburiy ehtiyot summasini aniqlang.",opts:["45000 mln. so'm","30000 mln. so'm","50000 mln. so'm","15000 mln. so'm"]},
+  {q:"Nominal daromadlar 24 mln. so'm, deflyator 1,20. Real daromadlarni hisoblang.",opts:["20 mln. so'm","24 mln. so'm","18 mln. so'm","28,8 mln. so'm"]},
+  {q:"Nominal daromad 18 mln., soliqlar va majburiy to'lovlar 3 mln. so'm. Ixtiyoridagi daromadni aniqlang.",opts:["15 mln. so'm","18 mln. so'm","12 mln. so'm","21 mln. so'm"]},
+  {q:"Eng yuqori 10%: 24 mln. so'm, eng past 10%: 3 mln. so'm daromad. Ditsel koeffitsiyentini hisoblang.",opts:["8","6","7","9"]},
+  {q:"Nominal daromad 15%ga, narxlar 9%ga oshsa. Real daromadning taxminiy o'sish sur'atini hisoblang.",opts:["6 %","24 %","9 %","15 %"]},
+  {q:"Djini koeffitsiyenti 0,25dan 0,40ga o'zgarsa, qanday holat yuz beradi?",opts:["daromadlar tabaqalanishi kuchayadi","daromadlar tengligi oshadi","narxlar darajasi pasayadi","bandlik darajasi o'zgarmaydi"]},
+  {q:"Mamlakat eksporti 28 mlrd. dollar, importi 34 mlrd. dollar. Tashqi iqtisodiy faoliyatning saldo hajmini hisoblang.",opts:["–6 mlrd. AQSh dollari","6 mlrd. AQSh dollari","62 mlrd. AQSh dollari","–4 mlrd. AQSh dollari"]},
+  {q:"Eksport 18 mlrd. dollar, import 22 mlrd. dollar. Tashqi savdo aylanmasi hajmini aniqlang.",opts:["40 mlrd. dollar","4 mlrd. dollar","18 mlrd. dollar","22 mlrd. dollar"]},
+  {q:"5 mln. dollarlik tovar import qilinib, 6 mln. dollarga uchinchi davlatga sotildi. Reeksportdan sof daromadni hisoblang.",opts:["1 mln. dollar","5 mln. dollar","6 mln. dollar","11 mln. dollar"]},
+  {q:"Eksport 55 mlrd., import 48 mlrd., investitsiyalardan sof daromad 4 mlrd., sof transfertlar –3 mlrd. dollar. Joriy operatsiyalar balansi qoldig'ini hisoblang.",opts:["8 mlrd. dollar","7 mlrd. dollar","10 mlrd. dollar","6 mlrd. dollar"]},
+  {q:"Funt sterling taklifi 250 mlrd.dan 300 mlrd.ga oshdi, kursi 1,18 dollardan 1,00 dollarga tushdi. Kursning pasayish foizini hisoblang.",opts:["15,25 %","18 %","12,5 %","10 %"]},
+  {q:"Yalpi taklif hajmi o'sishiga qarshi ta'sir qiluvchi omilni ko'rsang.",opts:["resurslar narxining oshishi","import resurslari narxining pasayishi","tadbirkorlar sonining ko'payishi","asosiy kapital zaxirasining ortishi"]},
+  {q:"Milliy daromad (foyda)ning bir qismini ishlab chiqarishni kengaytirish maqsadida sarflanish jarayoniga nima deyiladi?",opts:["iqtisodiy jamg'arish","amortizatsiya","iste'mol fondi","transfer to'lovi"]},
+  {q:"Iqtisodiy jamg'arish darajasiga ta'sir ko'rsatmaydigan omilni aniqlang.",opts:["korxona xodimlarining jinsi va yosh tarkibi","mavjud texnologiya","qo'llaniladigan resurslar massasi va unumdorligi","milliy daromaddagi jamg'arish va iste'mol mablag'lari o'rtasidagi nisbat"]},
+  {q:"Ishlab chiqarishdagi ro'y berishi mumkin bo'lgan favqulodda holatlardan sug'urtalanish maqsadida tovar va moddiy zaxiralar uchun qilinadigan investitsion sarflar nima deb ataladi?",opts:["zaxira investitsiyalari","sof investitsiyalar","moliyaviy investitsiyalar","amortizatsion ajratmalar"]},
+  {q:"Intensiv iqtisodiy o'sish bo'ladi, agar:",opts:["ishlab chiqarish omillarining mavjud darajasida ulardan foydalanish samaradorligi oshsa","ishlab chiqarishga qo'shimcha resurslar ko'proq jalb qilinsa","faqat ishchilar soni ko'paytirilsa","faqat ekin maydoni kengaytirilsa"]},
+  {q:"Iqtisodiy o'sishning intensiv omillariga nimalar kiradi?",opts:["texnika taraqqiyoti, unumdorlikning o'sishi, ta'lim va professional tayyorgarlik, resurslarni taqsimlashning yaxshilanishi","ishchilar sonining ko'payishi, yangi yerlarning o'zlashtirilishi, xom ashyo hajmining ortishi","faqat tashqi savdo hajmining o'sishi","faqat aholining ko'payishi"]},
+  {q:"Quyidagilarning qaysi biri iqtisodiy o'sishning intensiv omiliga kirmaydi?",opts:["mehnat xarajatlarining ortishi","texnika taraqqiyoti","ta'lim va professional tayyorgarlik","resurslarni taqsimlashning yaxshilanishi"]},
+  {q:"Quyidagi holatlarning qaysi biri iqtisodiy o'sishning intensiv turini xarakterlaydi?",opts:["resurslar miqdorini oshirmay turib mahsulot ishlab chiqarish hajmining ko'payishi","ishlab chiqarishni faqat yangi ishchi kuchi hisobiga kengaytirish","ishlab chiqarishni faqat qo'shimcha yer maydoni hisobiga kengaytirish","ishlab chiqarishni faqat xom ashyo hajmini oshirish hisobiga kengaytirish"]},
+  {q:"Qarzga beriladigan pul real moddiy boyliklar bilan qoplana olishi, sug'urtalangan yoki kafolatlangan bo'lishi uning qaysi tamoyilida yaqqol namoyon bo'ladi?",opts:["ta'minlanganlik tamoyilida","muddatlilik tamoyilida","to'lovlilik tamoyilida","qaytarilishlilik tamoyilida"]},
+  {q:"Qarzga berilgan pul-ssuda kapitali hisobiga olinadigan daromadga nima deyiladi?",opts:["foiz","renta","dividend","ish haqi"]},
+  {q:"Foiz stavkasiga ta'sir qiluvchi asosiy omilni toping.",opts:["talab va taklif","faqat aholi soni","faqat yer resurslari hajmi","faqat eksport hajmi"]},
+  {q:"Foyda olish tamoyilida faoliyat yurutuvchi xo'jalik mavqeiga ko'ra, aksiyadorlik va huquqiy mavqei bo'yicha biror sohaga ixtisoslashgan kredit muassasasi nima deb ataladi?",opts:["tijorat banki","markaziy bank","moliya vazirligi","sug'urta jamg'armasi"]},
+  {q:"Quyidagilarning qaysi biri tijorat banklarining vazifasiga kirmaydi?",opts:["muomalaga milliy valyutani chiqarish","mablag'larni jalb qilish","kredit berish","hisob-kitob operatsiyalarini amalga oshirish"]},
+  {q:"Bank foyda normasi qanday aniqlanadi?",opts:["bank sof foydasining uning o'z kapitaliga nisbatining foizdagi ifodasi","olingan va to'langan foizlar yig'indisi sifatida","depozitlar summasining kreditlar summasiga nisbati sifatida","bank aktivlarining passivlarga nisbatining foizdagi ifodasi"]},
+  {q:"Banklarning pul hosil qilishi, ya'ni pul taklifini ko'paytirish layoqati nima deyiladi?",opts:["pul multiplikatori","pul deflyatori","foiz normasi","likvidlik koeffitsiyenti"]},
+  {q:"Markaziy bankning muomaladagi pul massasini o'zgartirish maqsadida qimmatli qog'ozlar bozorida davlatning qisqa muddatli obligatsiyalarni sotishi va sotib olishi nima deyiladi?",opts:["ochiq bozordagi operatsiyalar","diskont siyosati","emissiya siyosati","valyuta intervensiyasi"]},
+  {q:"Markaziy bankning tijorat banklarining majburiy ehtiyot normalarini o'zgartirish orqali pul taklifiga ta'sir ko'rsatishi qanday nomlanadi?",opts:["zaxira (ehtiyot) me'yorini o'zgartirish","ochiq bozordagi operatsiyalar","soliq siyosati","transfert siyosati"]},
+  {q:"Investitsiyalar uchun pulga talab miqdori qaysi ko'rsatkichga teskari mutanosiblikda o'zgaradi?",opts:["foizning real stavkasiga","aholi soniga","eksport hajmiga","milliy boylik hajmiga"]},
+  {q:"Inflyatsiya davrida milliy pul nimaga nisbatan qadrsizlanmaydi?",opts:["pulning o'ziga nisbatan","tovarlarga nisbatan","xizmatlarga nisbatan","chet el valyutasiga nisbatan"]},
+  {q:"Inflyatsiya ro'y berganda aholi narxlar pasayguncha pul sarflarini qisqartirishi va bu o'z navbatida talabni kamaytirib, oqibatida narxlarni pasaytirishi qanday nomlanadi?",opts:["Pigu effekti","Fisher effekti","multiplikator samarasi","akselerator tamoyili"]},
+  {q:"Inflyatsiyaning ijobiy iqtisodiy oqibatini toping.",opts:["iqtisodiy faollikni rag'batlantirishi va iqtisodiy o'sishga turtki berishi","pul jamg'armalarini qadrsizlantirishi","turmush darajasini pasaytirishi","xo'jalik aloqalarini buzishi"]},
+  {q:"Inflyatsiyaning iqtisodiy oqibatlaridan qaysi birida natural xo'jalikning rivojlanish xavfi mavjud bo'ladi?",opts:["savdoning barter ayriboshlashga o'tishida","ish haqining oshishida","depozit foizlarining ko'payishida","import hajmining ortishida"]},
+  {q:"O'zbekistonda tashqi iqtisodiy aloqalar qanday tamoyillarga asoslanadi?",opts:["teng huquqlilik va o'zaro manfaatdorlik negizida","autarkiya va yakkalanish negizida","faqat bir tomonlama ustunlik negizida","ichki bozorni to'liq yopish negizida"]},
+  {q:"O'zbekistonning jahon bozoriga kirib borishiga nima to'sqinlik qilishi mumkin?",opts:["tashqi savdo va valyuta cheklashlari","o'zaro manfaatdorlikning kuchayishi","xalqaro hamkorlikning chuqurlashuvi","ochiq turdagi iqtisodiyotning vujudga kelishi"]},
+  {q:"Mamlakat iqtisodiy o'sish sur'atini tavsiflaydigan mutloq real YaIM o'sishi ko'rsatkichining kamchiligi nimadan iborat?",opts:["mahsulot sifatining oshishini va farovonlikning haqiqiy holatini to'liq hisobga olmaydi","u mutlaqo hech qanday iqtisodiy jarayonni aks ettirmaydi","faqat narx darajasini ifodalaydi","faqat pul massasini ko'rsatadi"]},
+  {q:"Bozor munosabatlari rivojlangan sharoitda monopoliyalar ustidan nechta usulda nazorat o'rnatiladi?",opts:["2 usulda","3 usulda","4 usulda","1 usulda"]},
+  {q:"Qaysi mamlakatlarning iqtisodiyotida bozor mexanizmi ustuvorlikka ega?",opts:["rivojlangan mamlakatlar iqtisodiyotida","faqat agrar mamlakatlar iqtisodiyotida","faqat yopiq iqtisodiyotlarda","faqat davlat sektori ustun mamlakatlarda"]},
+  {q:"Iqtisodiyotni tartibga solish va iqtisodiy o'sishni rag'batlantirish, bandlikni ta'minlash va inflyatsiyani oldini olish orqali aholi farovonligini oshirib borishga qaratilgan chora-tadbirlarga nima deyiladi?",opts:["makroiqtisodiy siyosat","mikroiqtisodiy qaror","xususiy biznes strategiyasi","korporativ boshqaruv"]},
+  {q:"Markazdan boshqarish tartibi ustun bo'lgan mamlakatlarda iqtisodiyotni davlat tomonidan tartibga solishning qaysi usullari qo'llaniladi?",opts:["bevosita usullar","bilvosita usullar","faqat monetar usullar","faqat soliq usullari"]},
+  {q:"Bozor iqtisodiyoti ustun bo'lgan mamlakatlarda iqtisodiyotni davlat tomonidan tartibga solishning qaysi usullari qo'llaniladi?",opts:["bilvosita usullar","bevosita usullar","faqat ma'muriy usullar","faqat natural rejalashtirish usullari"]},
+  {q:"Davlatning qaysi ijtimoiy siyosatida ijtimoiy soliqlar, ijtimoiy dotatsiyalar va byudjet transfertlari kabi dastaklar qo'llaniladi?",opts:["qayta taqsimlovchi ijtimoiy siyosatda","faqat monetar siyosatda","ishlab chiqarish siyosatida","faqat tashqi savdo siyosatida"]},
+  {q:"O'zbekistonda yagona yer solig'i qishloq xo'jaligi mahsulotlarining bozor qiymatining nechchi foizidan oshmaydi?",opts:["0,95 foiz","1 foiz","0,5 foiz","1,5 foiz"]},
+  {q:"Bozor iqtisodiyoti sharoitida inflyatsiyaning kutilishi aholi tomonidan narxlarning o'sishiga qisqa vaqtda ro'y beradigan holat deb qaralishiga va oqibatda narxlar pasayguncha aholi pul sarflarining kamayishiga sabab bo'lishini ko'rsatadi?",opts:["kutish samarasi","xrapovik samarasi","akselerator samarasi","multiplikator samarasi"]}
+];
+
+let questions = [], current = 0, correct = 0, wrong = 0, skipped = 0;
+let answered = false;
+let currentCorrectIdx = 0;
+let mistakes = [];
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function startQuiz() {
+  const count = parseInt(document.getElementById('countSelect').value);
+  const order = document.getElementById('orderSelect').value;
+  let pool = order === 'random' ? shuffle(ALL_QUESTIONS) : [...ALL_QUESTIONS];
+  questions = pool.slice(0, Math.min(count, ALL_QUESTIONS.length));
+  current = 0; correct = 0; wrong = 0; skipped = 0; mistakes = [];
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('quiz').style.display = 'block';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[current];
+  const labels = ['A', 'B', 'C', 'D'];
+  document.getElementById('qNum').textContent = `Savol ${current + 1} / ${questions.length}`;
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('btnSkip').style.display = 'inline-block';
+  document.getElementById('btnNext').style.display = 'none';
+  const isLast = current === questions.length - 1;
+  document.getElementById('btnFinish').style.display = 'none';
+
+  // Shuffle options but keep track of correct answer (index 0 in original)
+  const correctAnswer = q.opts[0];
+  const shuffled = [...q.opts].sort(() => Math.random() - 0.5);
+  currentCorrectIdx = shuffled.indexOf(correctAnswer);
+
+  const cont = document.getElementById('optionsContainer');
+  cont.innerHTML = '';
+  shuffled.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'opt';
+    div.innerHTML = `<span class="opt-label">${labels[i]})</span><span>${opt}</span>`;
+    div.onclick = () => selectAnswer(i, div, shuffled, correctAnswer);
+    cont.appendChild(div);
+  });
+
+  const pct = ((current) / questions.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${current + 1} / ${questions.length}`;
+  document.getElementById('scoreText').textContent = `✅ ${correct} | ❌ ${wrong}`;
+}
+
+function selectAnswer(idx, el, shuffled, correctAnswer) {
+  if (answered) return;
+  answered = true;
+  const labels = ['A','B','C','D'];
+  const opts = document.querySelectorAll('.opt');
+  opts.forEach(o => { o.classList.add('disabled'); o.onclick = null; });
+  
+  if (idx === currentCorrectIdx) {
+    el.classList.add('correct');
+    correct++;
+    showFeedback(true, `✅ To'g'ri! Javob: ${labels[currentCorrectIdx]}) ${correctAnswer}`);
+  } else {
+    el.classList.add('wrong');
+    opts[currentCorrectIdx].classList.add('show-correct');
+    wrong++;
+    mistakes.push({ num: current + 1, q: questions[current].q, chosen: labels[idx], correct: `${labels[currentCorrectIdx]}) ${correctAnswer}` });
+    showFeedback(false, `❌ Noto'g'ri. To'g'ri javob: ${labels[currentCorrectIdx]}) ${correctAnswer}`);
+  }
+  document.getElementById('btnSkip').style.display = 'none';
+  const isLast = current === questions.length - 1;
+  if (isLast) document.getElementById('btnFinish').style.display = 'inline-block';
+  else document.getElementById('btnNext').style.display = 'inline-block';
+}
+
+function showFeedback(isCorrect, msg) {
+  const fb = document.getElementById('feedback');
+  fb.textContent = msg;
+  fb.className = 'feedback ' + (isCorrect ? 'correct' : 'wrong');
+}
+
+function skipQuestion() {
+  if (answered) return;
+  skipped++;
+  const isLast = current === questions.length - 1;
+  if (isLast) { showResult(); return; }
+  current++;
+  renderQuestion();
+}
+
+function nextQuestion() {
+  if (current < questions.length - 1) { current++; renderQuestion(); }
+  else showResult();
+}
+
+function showResult() {
+  document.getElementById('quiz').style.display = 'none';
+  document.getElementById('result').style.display = 'block';
+  const total = questions.length;
+  const pct = Math.round((correct / total) * 100);
+  const circle = document.getElementById('scoreCircle');
+  document.getElementById('scoreNum').textContent = `${correct}/${total}`;
+  document.getElementById('scorePct').textContent = `${pct}%`;
+  if (pct >= 80) { circle.className = 'score-circle great'; document.getElementById('resultTitle').textContent = "🎉 Ajoyib natija!"; document.getElementById('resultMsg').textContent = "Siz materialni yaxshi o'zlashtirgansiz!"; }
+  else if (pct >= 50) { circle.className = 'score-circle ok'; document.getElementById('resultTitle').textContent = "👍 Yaxshi harakat!"; document.getElementById('resultMsg').textContent = "Yana bir oz mashq qilsangiz, mukammal bo'lasiz."; }
+  else { circle.className = 'score-circle bad'; document.getElementById('resultTitle').textContent = "📚 Ko'proq o'qish kerak"; document.getElementById('resultMsg').textContent = "Materiallarni qayta ko'rib chiqing va qaytadan urinib ko'ring."; }
+  document.getElementById('statCorrect').textContent = correct;
+  document.getElementById('statWrong').textContent = wrong;
+  document.getElementById('statSkipped').textContent = skipped;
+  document.getElementById('progressFill').style.width = '100%';
+
+  const ml = document.getElementById('mistakeList');
+  if (mistakes.length > 0) {
+    ml.innerHTML = `<h3>❌ Xatolar (${mistakes.length} ta)</h3>` + mistakes.slice(0,15).map(m =>
+      `<div class="mistake-item"><strong>Savol ${m.num}:</strong> ${m.q.substring(0,80)}...<br>Sizning javobingiz: <span style="color:#dc2626">${m.chosen}</span> | To'g'ri: <span>${m.correct.substring(0,60)}</span></div>`
+    ).join('') + (mistakes.length > 15 ? `<div class="mistake-item" style="background:#fff3cd;border-left-color:#f59e0b">...va yana ${mistakes.length-15} ta xato</div>` : '');
+  } else { ml.innerHTML = ''; }
+}
+
+function restartQuiz() {
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('setup').style.display = 'block';
+}
+</script>
+</body>
+</html>
